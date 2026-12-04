@@ -120,6 +120,17 @@ NOMINATIM_RESULTS = [
                  "country": "Finland", "country_code": "fi"}},
 ]
 
+# --- OSM Scout Server (examples/search_v2.json in rinigus/osmscout-server) --
+
+OSMSCOUT_RESULTS = [
+    {"admin_levels": 6, "admin_region": "1, Tartu mnt, Kesklinna linnaosa, Tallinn, Harju maakond, Eesti",
+     "lat": 59.43489498969089, "levels_resolved": 3, "lng": 24.758684372594075, "object_id": 39412,
+     "phone": "", "postal_code": "", "title": "1, Tartu mnt", "type": "address", "website": ""},
+    {"admin_region": "Tallinn, Kesklinna linnaosa, Tallinna linn, Harju maakond, Eesti",
+     "lat": 59.437215, "lng": 24.745370, "object_id": "Node 621858", "title": "Tallinn",
+     "type": "place_bigcity"},
+]
+
 # --- Valhalla -------------------------------------------------------------
 
 
@@ -282,6 +293,18 @@ class Handler(BaseHTTPRequestHandler):
             if float(q.get("lat", ["0"])[0]) == 0:
                 return self.send(200, {"error": "Unable to geocode"})
             return self.send(200, NOMINATIM_RESULTS[1])
+        if p == "/osmscout/v2/search":
+            if "lng" in q and "lon" in q:
+                return self.send(400, {"error": "lon is not a parameter"})
+            return self.send(200, {"query": q.get("search", [""])[0], "parsed": [],
+                                   "result": OSMSCOUT_RESULTS[: int(q.get("limit", ["15"])[0])]})
+        if p == "/osmscout/v2/route":
+            try:
+                req = json.loads(q.get("json", [""])[0])
+            except ValueError:
+                return self.send(400, {"error": "bad json"})
+            status, body = valhalla_route(req)
+            return self.send(status, body)
         if p.startswith("/osrm/") and "/route/v1/" in p:
             status, body = osrm_route(p, q)
             return self.send(status, body)

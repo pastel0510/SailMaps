@@ -111,6 +111,10 @@ Item {
             })
             steps.push(function () {
                 mod.reverse(cfg, 60.1699, 24.9384, { lang: "en" }, function (p) {
+                    if (cfg.reverse === false) {
+                        eq(id + " declares no reverse geocoding and answers null", p, null)
+                        next(); return
+                    }
                     ok(id + " reverse returns a place", !!p)
                     if (p) checkPlace(id + " reverse", p)
                     next()
@@ -162,6 +166,20 @@ Item {
                     next()
                 })
             }, function (e) { ok("nominatim specifics", false, JSON.stringify(e)); next() })
+        })
+        steps.push(function () {
+            var cfg = Providers.config(Providers.GEOCODERS, "osmscout", base + "/osmscout")
+            Providers.geocoder("osmscout").search(cfg, "tartu mnt", { near: near }, function (places) {
+                eq("osmscout: address title not repeated in label", places[0].label,
+                   "Kesklinna linnaosa, Tallinn, Harju maakond, Eesti")
+                eq("osmscout: type becomes a category", places[1].category, "place/bigcity")
+                fetchCalls(function (calls) {
+                    var q = calls[calls.length - 1].query
+                    ok("osmscout: bias sent as lat/lng", q.lng && q.lng[0] === "24.94000" && !q.lon,
+                       JSON.stringify(q))
+                    next()
+                })
+            }, function (e) { ok("osmscout search", false, JSON.stringify(e)); next() })
         })
         steps.push(function () {
             var cfg = Providers.config(Providers.GEOCODERS, "nominatim", base + "/nominatim")
@@ -241,6 +259,17 @@ Item {
                     next()
                 })
             }, function (e) { ok("osrm specifics", false, JSON.stringify(e)); next() })
+        })
+        steps.push(function () {
+            var cfg = Providers.config(Providers.ROUTERS, "osmscout", base + "/osmscout")
+            Providers.router("osmscout").route(cfg, [start, end], { profile: "foot" }, function (r) {
+                fetchCalls(function (calls) {
+                    var c = calls[calls.length - 1]
+                    eq("osmscout routing: GET with ?json=", c.method + " " + c.path, "GET /osmscout/v2/route")
+                    eq("osmscout routing: Valhalla request inside", JSON.parse(c.query.json[0]).costing, "pedestrian")
+                    next()
+                })
+            }, function (e) { ok("osmscout route", false, JSON.stringify(e)); next() })
         })
         steps.push(function () {
             var h = Http.request({ base: base, path: "/slow", timeout: 300 }, function () {

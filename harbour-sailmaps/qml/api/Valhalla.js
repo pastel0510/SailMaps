@@ -114,8 +114,13 @@ function parse(data, profile) {
 
 function route(cfg, waypoints, opts, onOk, onErr) {
     var req = buildRequest(waypoints, opts)
-    return Http.request({ base: cfg.baseUrl, path: cfg.routePath || "/route", method: "POST", body: req,
-                          timeout: 30000 }, function (data) {
+    // OSM Scout Server exposes Valhalla as GET /v2/route?json=…; the public
+    // instances take a POST body. cfg.getJson selects the former.
+    var http = cfg.getJson
+        ? { base: cfg.baseUrl, path: cfg.routePath || "/v2/route", params: { json: JSON.stringify(req) } }
+        : { base: cfg.baseUrl, path: cfg.routePath || "/route", method: "POST", body: req }
+    http.timeout = 30000
+    return Http.request(http, function (data) {
         var r = parse(data, (opts && opts.profile) || "car")
         if (!r) { if (onErr) onErr({ status: 200, message: "No route in the response" }); return }
         onOk(r)

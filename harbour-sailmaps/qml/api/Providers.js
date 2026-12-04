@@ -4,6 +4,7 @@
 .import "Nominatim.js" as Nominatim
 .import "Valhalla.js" as Valhalla
 .import "Osrm.js" as Osrm
+.import "OsmScout.js" as OsmScout
 
 /*
  * Provider registry: which services exist, their default endpoints, and the
@@ -35,6 +36,14 @@ var GEOCODERS = {
         // Usage policy: max 1 request/s and no autocomplete. Searching only
         // on Enter keeps a person well under that.
         autocomplete: false
+    },
+    osmscout: {
+        // Offline, on the phone (OSM Scout Server, from OpenRepos/Chum).
+        module: OsmScout, name: "OSM Scout Server (offline)",
+        baseUrl: "http://127.0.0.1:8553",
+        autocomplete: true,
+        reverse: false,      // the server has no reverse geocoding endpoint
+        local: true
     }
 }
 
@@ -48,6 +57,15 @@ var ROUTERS = {
         module: Osrm, name: "OSRM (FOSSGIS)",
         baseUrl: "https://routing.openstreetmap.de",
         profiles: ["car", "bicycle", "foot"]
+    },
+    osmscout: {
+        // OSM Scout Server's bundled Valhalla: offline routing.
+        module: Valhalla, name: "OSM Scout Server (offline)",
+        baseUrl: "http://127.0.0.1:8553",
+        routePath: "/v2/route",
+        getJson: true,
+        profiles: ["car", "bicycle", "foot"],
+        local: true
     }
 }
 
@@ -66,6 +84,9 @@ function config(registry, id, overrideUrl) {
 
 function geocoder(id) { return (GEOCODERS[id] || GEOCODERS[DEFAULT_GEOCODER]).module }
 function router(id) { return (ROUTERS[id] || ROUTERS[DEFAULT_ROUTER]).module }
+
+/* Ids whose provider lives on the phone, i.e. works with no network. */
+function isLocal(registry, id) { return !!(registry[id] && registry[id].local) }
 
 /*
  * Complete a module's route and check the contract. Returns an error string,
