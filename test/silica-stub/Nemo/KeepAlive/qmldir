@@ -1,0 +1,4 @@
+module Nemo.KeepAlive
+BackgroundJob 1.2 BackgroundJob.qml
+KeepAlive 1.2 KeepAlive.qml
+singleton Probe 1.0 Probe.qml

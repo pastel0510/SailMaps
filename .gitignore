@@ -1,0 +1,25 @@
+# Sailfish SDK / qmake build output
+build/
+RPMS/
+*.pro.user*
+Makefile
+.moc/
+.obj/
+.qmake.stash
+moc_*.cpp
+qrc_*.cpp
+*.o
+
+# Compiled translations
+*.qm
+
+# Cloned reference corpus for tools/check-silica-api.py (see docs/05-prior-art.md)
+ref/
+
+# Local build output from test/run-tests.sh
+test/**/.build/
+
+# Built by test/run-tests.sh, not source
+*.so
+test/silica-stub/Sailfish/Silica/libsilicastub.so
+test/.silica-hybrid/

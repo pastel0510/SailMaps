@@ -1,0 +1,9 @@
+version: 2
+updates:
+  # Keeps the commit-pinned GitHub Actions in .github/workflows up to date.
+  # The SDK image digest in build.yml is not covered: bump RELEASE and
+  # SDK_DIGEST together by hand (docs/09-ci-and-release.md).
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

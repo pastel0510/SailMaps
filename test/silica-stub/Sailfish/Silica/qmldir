@@ -1,0 +1,53 @@
+# Minimal Silica stand-in, for offscreen instantiation of this app's pages ONLY.
+#
+# This is NOT a Silica reimplementation. It is written from our own usage, so it
+# can never prove a page is *correct* — it would happily agree with our own
+# mistakes, and it says nothing about layout, metrics or visual result.
+#
+# What it IS good for: loading every page in a real QML engine so that runtime
+# errors surface — undefined property access, JS exceptions in bindings, wrong
+# signal names, missing files. qmllint cannot see any of those, because QML
+# resolves them at run time.
+#
+# Silica API *conformance* is checked separately and properly, against the real
+# Silica source, by harbour-sailmaps/tools/check-silica-api.py.
+#
+# Metrics are the Jolla Phone (2026) profile: 1080x2400, Theme.pixelRatio 2.0.
+module Sailfish.Silica
+plugin silicastub
+
+singleton Theme 1.0 Theme.qml
+
+ApplicationWindow 1.0 ApplicationWindow.qml
+BackgroundItem 1.0 BackgroundItem.qml
+BusyIndicator 1.0 BusyIndicator.qml
+Button 1.0 Button.qml
+ComboBox 1.0 ComboBox.qml
+ContextMenu 1.0 ContextMenu.qml
+CoverAction 1.0 CoverAction.qml
+CoverActionList 1.0 CoverActionList.qml
+CoverBackground 1.0 CoverBackground.qml
+CoverPlaceholder 1.0 CoverPlaceholder.qml
+Dialog 1.0 Dialog.qml
+DialogHeader 1.0 DialogHeader.qml
+IconButton 1.0 IconButton.qml
+Label 1.0 Label.qml
+ListItem 1.0 ListItem.qml
+MenuItem 1.0 MenuItem.qml
+Page 1.0 Page.qml
+PageHeader 1.0 PageHeader.qml
+PasswordField 1.0 PasswordField.qml
+PullDownMenu 1.0 PullDownMenu.qml
+PushUpMenu 1.0 PushUpMenu.qml
+RemorseItem 1.0 RemorseItem.qml
+RemorsePopup 1.0 RemorsePopup.qml
+SearchField 1.0 SearchField.qml
+SectionHeader 1.0 SectionHeader.qml
+SilicaFlickable 1.0 SilicaFlickable.qml
+SilicaGridView 1.0 SilicaGridView.qml
+SilicaListView 1.0 SilicaListView.qml
+Slider 1.0 Slider.qml
+TextField 1.0 TextField.qml
+TextSwitch 1.0 TextSwitch.qml
+VerticalScrollDecorator 1.0 VerticalScrollDecorator.qml
+ViewPlaceholder 1.0 ViewPlaceholder.qml
