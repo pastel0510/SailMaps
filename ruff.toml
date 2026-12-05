@@ -1,0 +1,5 @@
+# Ruff, run by pre-commit (.pre-commit-config.yaml) and so by CI's lint job.
+# Errors and likely bugs only: pyflakes, syntax errors,
+# bugbear, and shebang/executable mismatches. Not style.
+[lint]
+select = ["E9", "F", "B", "EXE"]

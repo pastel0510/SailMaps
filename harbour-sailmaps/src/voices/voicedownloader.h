@@ -51,7 +51,9 @@ class VoiceDownloader : public QObject
 
 public:
     // Voices go to voiceDir; the catalogue is cached in cacheDir.
-    VoiceDownloader(const QString &voiceDir, const QString &cacheDir, const QByteArray &userAgent,
+    VoiceDownloader(const QString &voiceDir,
+                    const QString &cacheDir,
+                    const QByteArray &userAgent,
                     QObject *parent = nullptr);
 
     QString server() const { return m_server; }
@@ -92,7 +94,12 @@ signals:
 
 private:
     // path: in the catalogue; name: the installed file's name.
-    struct File { QString path, name; qint64 size = 0; QByteArray md5; };
+    struct File
+    {
+        QString path, name;
+        qint64 size = 0;
+        QByteArray md5;
+    };
     bool files(const QString &key, File *model, File *config, File *card = nullptr) const;
     bool loadCatalogue(const QByteArray &json);
     void startFile();
@@ -106,10 +113,10 @@ private:
     bool m_loading = false;
     QPointer<QNetworkReply> m_reply;
     QPointer<QNetworkReply> m_catalogueReply;
-    QList<File> m_pending;    // files of m_current still to fetch
-    QStringList m_fetched;    // their .download paths, in order
+    QList<File> m_pending; // files of m_current still to fetch
+    QStringList m_fetched; // their .download paths, in order
     QFile m_out;
-    QCryptographicHash m_hash { QCryptographicHash::Md5 };
+    QCryptographicHash m_hash{QCryptographicHash::Md5};
     qint64 m_received = 0, m_total = 0, m_done = 0;
 };
 

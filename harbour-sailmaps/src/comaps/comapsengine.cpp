@@ -24,8 +24,10 @@ public:
     {
         QMutexLocker l(&m_mutex);
         m_cancelled.insert(id);
-        if (id == m_runningRoute && m_core) m_core->CancelRoute();
-        if (m_searchHandles.contains(id) && m_core) m_core->CancelSearch(m_searchHandles.take(id));
+        if (id == m_runningRoute && m_core)
+            m_core->CancelRoute();
+        if (m_searchHandles.contains(id) && m_core)
+            m_core->CancelSearch(m_searchHandles.take(id));
     }
 
 public slots:
@@ -47,7 +49,8 @@ public slots:
 
     void reload()
     {
-        if (!m_core) return;
+        if (!m_core)
+            return;
         m_core->Reload();
         emit mapsChanged(mapList());
     }
@@ -56,7 +59,8 @@ public slots:
     {
         {
             QMutexLocker l(&m_mutex);
-            if (m_cancelled.remove(id)) return;
+            if (m_cancelled.remove(id))
+                return;
             m_runningRoute = id;
         }
         std::vector<sailmaps::comaps::Waypoint> wps;
@@ -72,13 +76,19 @@ public slots:
         }
         sailmaps::comaps::RouteResult r;
         std::string error;
-        bool ok = m_core && m_core->Route(wps, opts.value(QStringLiteral("profile")).toString().toStdString(),
-                                          opts.value(QStringLiteral("lang")).toString().toStdString(), r, error);
-        if (!m_core) error = "CoMaps data did not load";
+        bool ok = m_core
+                  && m_core->Route(wps,
+                                   opts.value(QStringLiteral("profile")).toString().toStdString(),
+                                   opts.value(QStringLiteral("lang")).toString().toStdString(),
+                                   r,
+                                   error);
+        if (!m_core)
+            error = "CoMaps data did not load";
         {
             QMutexLocker l(&m_mutex);
             m_runningRoute = 0;
-            if (m_cancelled.remove(id)) return;
+            if (m_cancelled.remove(id))
+                return;
         }
         if (!ok) {
             emit routed(id, QVariant(), QString::fromStdString(error));
@@ -114,7 +124,8 @@ public slots:
     void search(int id, const QString &query, const QVariantMap &opts)
     {
         QMutexLocker l(&m_mutex);
-        if (m_cancelled.remove(id)) return;
+        if (m_cancelled.remove(id))
+            return;
         if (!m_core) {
             emit searched(id, QVariant(), false);
             return;
@@ -124,7 +135,9 @@ public slots:
         // The callback runs on a CoMaps search thread; the signal is queued
         // to CoMapsEngine.
         int handle = m_core->Search(
-            query.toStdString(), hasNear, near.value(QStringLiteral("lat")).toDouble(),
+            query.toStdString(),
+            hasNear,
+            near.value(QStringLiteral("lat")).toDouble(),
             near.value(QStringLiteral("lon")).toDouble(),
             opts.value(QStringLiteral("limit"), 20).toInt(),
             opts.value(QStringLiteral("lang"), QStringLiteral("en")).toString().toStdString(),
@@ -146,7 +159,8 @@ public slots:
                 }
                 emit searched(id, list, cancelled);
             });
-        if (handle) m_searchHandles.insert(id, handle);
+        if (handle)
+            m_searchHandles.insert(id, handle);
     }
 
 signals:
@@ -169,7 +183,8 @@ private:
             v.insert(QStringLiteral("west"), m.west);
             v.insert(QStringLiteral("north"), m.north);
             v.insert(QStringLiteral("east"), m.east);
-            v.insert(QStringLiteral("size"), QFileInfo(dir + QLatin1Char('/') + name + QStringLiteral(".mwm")).size());
+            v.insert(QStringLiteral("size"),
+                     QFileInfo(dir + QLatin1Char('/') + name + QStringLiteral(".mwm")).size());
             list.append(v);
         }
         return list;
@@ -181,16 +196,21 @@ public:
 private:
     // m_core is created on the worker thread; the mutex makes it visible to
     // cancel() on the UI thread.
-    QMutex m_mutex{QMutex::Recursive};   // Search() may answer synchronously
+    QMutex m_mutex{QMutex::Recursive}; // Search() may answer synchronously
     std::unique_ptr<Core> m_core;
     int m_runningRoute = 0;
     QSet<int> m_cancelled;
     QHash<int, int> m_searchHandles;
 };
 
-CoMapsEngine::CoMapsEngine(const QString &dataDir, const QString &mapsDir, const QString &configDir,
+CoMapsEngine::CoMapsEngine(const QString &dataDir,
+                           const QString &mapsDir,
+                           const QString &configDir,
                            QObject *parent)
-    : QObject(parent), m_dataDir(dataDir), m_mapsDir(mapsDir), m_worker(new CoMapsWorker)
+    : QObject(parent)
+    , m_dataDir(dataDir)
+    , m_mapsDir(mapsDir)
+    , m_worker(new CoMapsWorker)
 {
     const QString prepareError = prepare(dataDir, mapsDir, configDir);
     m_worker->m_mapsDir = QDir(mapsDir).absolutePath().toStdString();
@@ -214,11 +234,14 @@ CoMapsEngine::CoMapsEngine(const QString &dataDir, const QString &mapsDir, const
     QMetaObject::invokeMethod(m_worker, "load", Qt::QueuedConnection);
 }
 
-QString CoMapsEngine::prepare(const QString &dataDir, const QString &mapsDir, const QString &configDir)
+QString CoMapsEngine::prepare(const QString &dataDir,
+                              const QString &mapsDir,
+                              const QString &configDir)
 {
     static bool done = false;
     static QString result;
-    if (done) return result;
+    if (done)
+        return result;
     done = true;
     QDir().mkpath(mapsDir);
     QDir().mkpath(configDir);
@@ -226,7 +249,8 @@ QString CoMapsEngine::prepare(const QString &dataDir, const QString &mapsDir, co
     // CoMaps wants a trailing slash on its directories.
     if (!Core::PrepareEnvironment(QDir(dataDir).absolutePath().toStdString() + "/",
                                   QDir(mapsDir).absolutePath().toStdString() + "/",
-                                  QDir(configDir).absolutePath().toStdString(), error))
+                                  QDir(configDir).absolutePath().toStdString(),
+                                  error))
         result = QString::fromStdString(error);
     return result;
 }
@@ -240,16 +264,24 @@ CoMapsEngine::~CoMapsEngine()
 int CoMapsEngine::route(const QVariantList &waypoints, const QVariantMap &opts)
 {
     int id = m_nextId++;
-    QMetaObject::invokeMethod(m_worker, "route", Qt::QueuedConnection, Q_ARG(int, id),
-                              Q_ARG(QVariantList, waypoints), Q_ARG(QVariantMap, opts));
+    QMetaObject::invokeMethod(m_worker,
+                              "route",
+                              Qt::QueuedConnection,
+                              Q_ARG(int, id),
+                              Q_ARG(QVariantList, waypoints),
+                              Q_ARG(QVariantMap, opts));
     return id;
 }
 
 int CoMapsEngine::search(const QString &query, const QVariantMap &opts)
 {
     int id = m_nextId++;
-    QMetaObject::invokeMethod(m_worker, "search", Qt::QueuedConnection, Q_ARG(int, id),
-                              Q_ARG(QString, query), Q_ARG(QVariantMap, opts));
+    QMetaObject::invokeMethod(m_worker,
+                              "search",
+                              Qt::QueuedConnection,
+                              Q_ARG(int, id),
+                              Q_ARG(QString, query),
+                              Q_ARG(QVariantMap, opts));
     return id;
 }
 
@@ -281,16 +313,22 @@ void CoMapsEngine::onMaps(const QVariantList &maps)
 
 void CoMapsEngine::onRoute(int id, const QVariant &route, const QString &error)
 {
-    if (m_cancelled.remove(id)) return;
-    if (error.isEmpty()) emit routeFinished(id, route);
-    else emit failed(id, error);
+    if (m_cancelled.remove(id))
+        return;
+    if (error.isEmpty())
+        emit routeFinished(id, route);
+    else
+        emit failed(id, error);
 }
 
 void CoMapsEngine::onSearch(int id, const QVariant &places, bool cancelled)
 {
-    if (m_cancelled.remove(id) || cancelled) return;
-    if (!places.isValid()) emit failed(id, m_error.isEmpty() ? QStringLiteral("CoMaps data did not load") : m_error);
-    else emit searchFinished(id, places);
+    if (m_cancelled.remove(id) || cancelled)
+        return;
+    if (!places.isValid())
+        emit failed(id, m_error.isEmpty() ? QStringLiteral("CoMaps data did not load") : m_error);
+    else
+        emit searchFinished(id, places);
 }
 
 #include "comapsengine.moc"

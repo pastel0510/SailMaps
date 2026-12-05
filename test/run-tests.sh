@@ -64,6 +64,8 @@ build() {   # build <dir> <pro> [qmake args]
 lint_all() {
     [ -n "$QMLLINT" ] || { echo "  SKIP  no qmllint"; return 0; }
     n=0; bad=0
+    # The paths have no spaces.
+    # shellcheck disable=SC2044
     for f in $(find "$APP/qml" "$HERE/qml" -name '*.qml' -o -name '*.js'); do
         n=$((n + 1))
         "$QMLLINT" "$f" >/dev/null 2>&1 || { echo "  FAIL  $f"; "$QMLLINT" "$f" || true; bad=$((bad + 1)); }

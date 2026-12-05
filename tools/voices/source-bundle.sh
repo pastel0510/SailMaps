@@ -27,7 +27,7 @@ STAGE="$WORK/$NAME"
 rm -rf "$STAGE"
 mkdir -p "$STAGE"
 
-components | while IFS='|' read -r name spdx url ref files role where; do
+components | while IFS='|' read -r name spdx url ref _ role _; do
     dir="$WORK/src/$name"
     rm -rf "$dir"
     fetch_tree "$name" "$url" "$ref" "$dir" --full

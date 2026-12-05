@@ -10,17 +10,26 @@ Licences::Licences(const QString &shareDir, QObject *parent)
     : QObject(parent)
     , m_share(QDir(shareDir).absolutePath())
 {
-    add(QStringLiteral("SailMaps"), QStringLiteral("MIT"), tr("this app"),
-        QStringLiteral("https://github.com/pastel0510/SailMaps"), { QStringLiteral("LICENSE") });
+    add(QStringLiteral("SailMaps"),
+        QStringLiteral("MIT"),
+        tr("this app"),
+        QStringLiteral("https://github.com/pastel0510/SailMaps"),
+        {QStringLiteral("LICENSE")});
 
 #ifdef SAILMAPS_COMAPS
-    add(QStringLiteral("CoMaps"), QStringLiteral("Apache-2.0"), tr("offline search and routing"),
+    add(QStringLiteral("CoMaps"),
+        QStringLiteral("Apache-2.0"),
+        tr("offline search and routing"),
         QStringLiteral("https://github.com/comaps/comaps " SAILMAPS_COMAPS_COMMIT),
-        { QStringLiteral("comaps/COMAPS-LICENSE"), QStringLiteral("comaps/COMAPS-NOTICE") });
-    add(tr("Libraries in the CoMaps core"), tr("various (ICU, HarfBuzz, FreeType, protobuf, …)"),
-        tr("compiled into the app with CoMaps"), QString(),
-        { QStringLiteral("comaps/copyright.html"), QStringLiteral("comaps/ICU-LICENSE"),
-          QStringLiteral("comaps/HARFBUZZ-COPYING"), QStringLiteral("comaps/MINIZIP-LICENSE") });
+        {QStringLiteral("comaps/COMAPS-LICENSE"), QStringLiteral("comaps/COMAPS-NOTICE")});
+    add(tr("Libraries in the CoMaps core"),
+        tr("various (ICU, HarfBuzz, FreeType, protobuf, …)"),
+        tr("compiled into the app with CoMaps"),
+        QString(),
+        {QStringLiteral("comaps/copyright.html"),
+         QStringLiteral("comaps/ICU-LICENSE"),
+         QStringLiteral("comaps/HARFBUZZ-COPYING"),
+         QStringLiteral("comaps/MINIZIP-LICENSE")});
 #endif
 
     // The voices build: one line per component (tools/voices/components.txt);
@@ -28,9 +37,10 @@ Licences::Licences(const QString &shareDir, QObject *parent)
     QFile tsv(m_share + QStringLiteral("/licenses/components.tsv"));
     if (tsv.open(QIODevice::ReadOnly)) {
         const QStringList files = QDir(m_share + QStringLiteral("/licenses"))
-                .entryList(QDir::Files, QDir::Name);
+                                      .entryList(QDir::Files, QDir::Name);
         while (!tsv.atEnd()) {
-            const QStringList f = QString::fromUtf8(tsv.readLine()).trimmed().split(QLatin1Char('\t'));
+            const QStringList f
+                = QString::fromUtf8(tsv.readLine()).trimmed().split(QLatin1Char('\t'));
             if (f.size() < 4)
                 continue;
             QStringList mine;
@@ -39,14 +49,18 @@ Licences::Licences(const QString &shareDir, QObject *parent)
                     mine << QStringLiteral("licenses/") + file;
             }
             add(f.at(0), f.at(1), f.at(2), f.at(3), mine);
-            if (f.at(1).startsWith(QLatin1String("GPL")) || f.at(1).startsWith(QLatin1String("LGPL")))
+            if (f.at(1).startsWith(QLatin1String("GPL"))
+                || f.at(1).startsWith(QLatin1String("LGPL")))
                 m_copyleft = true;
         }
     }
 }
 
-void Licences::add(const QString &name, const QString &licence, const QString &role,
-                   const QString &source, const QStringList &files)
+void Licences::add(const QString &name,
+                   const QString &licence,
+                   const QString &role,
+                   const QString &source,
+                   const QStringList &files)
 {
     QVariantList list;
     for (const QString &f : files) {

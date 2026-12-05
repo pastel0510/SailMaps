@@ -32,16 +32,20 @@ QString regionOf(const QString &locale)
 int qualityRank(const QString &q)
 {
     // Best for a phone first: medium sounds good and is fast enough.
-    static const QStringList order { QStringLiteral("medium"), QStringLiteral("low"),
-                                     QStringLiteral("high"), QStringLiteral("x_low") };
+    static const QStringList order{QStringLiteral("medium"),
+                                   QStringLiteral("low"),
+                                   QStringLiteral("high"),
+                                   QStringLiteral("x_low")};
     const int i = order.indexOf(q);
     return i < 0 ? order.size() : i;
 }
 
 } // namespace
 
-VoiceDownloader::VoiceDownloader(const QString &voiceDir, const QString &cacheDir,
-                                 const QByteArray &userAgent, QObject *parent)
+VoiceDownloader::VoiceDownloader(const QString &voiceDir,
+                                 const QString &cacheDir,
+                                 const QByteArray &userAgent,
+                                 QObject *parent)
     : QObject(parent)
     , m_voiceDir(voiceDir)
     , m_cacheDir(cacheDir)
@@ -96,7 +100,12 @@ QVariantList VoiceDownloader::voices() const
 {
     const QString lang = languageOf(m_language);
     const QString region = regionOf(m_language);
-    struct Row { QVariantMap map; bool sameRegion; int rank; };
+    struct Row
+    {
+        QVariantMap map;
+        bool sameRegion;
+        int rank;
+    };
     QList<Row> rows;
     for (auto it = m_catalogue.constBegin(); it != m_catalogue.constEnd(); ++it) {
         const QJsonObject v = it.value().toObject();
@@ -114,9 +123,12 @@ QVariantList VoiceDownloader::voices() const
         m.insert(QStringLiteral("country"), l.value(QStringLiteral("country_english")).toString());
         m.insert(QStringLiteral("speakers"), v.value(QStringLiteral("num_speakers")).toInt(1));
         m.insert(QStringLiteral("size"), model.size + config.size);
-        m.insert(QStringLiteral("installed"), QFileInfo::exists(m_voiceDir + QLatin1Char('/') + it.key() + QStringLiteral(".onnx")));
-        rows.append(Row { m, l.value(QStringLiteral("region")).toString() == region,
-                          qualityRank(m.value(QStringLiteral("quality")).toString()) });
+        m.insert(QStringLiteral("installed"),
+                 QFileInfo::exists(m_voiceDir + QLatin1Char('/') + it.key()
+                                   + QStringLiteral(".onnx")));
+        rows.append(Row{m,
+                        l.value(QStringLiteral("region")).toString() == region,
+                        qualityRank(m.value(QStringLiteral("quality")).toString())});
     }
     std::stable_sort(rows.begin(), rows.end(), [](const Row &a, const Row &b) {
         if (a.sameRegion != b.sameRegion)
@@ -136,7 +148,8 @@ QVariantList VoiceDownloader::voices() const
 QStringList VoiceDownloader::installed() const
 {
     QStringList keys;
-    const QStringList models = QDir(m_voiceDir).entryList({ QStringLiteral("*.onnx") }, QDir::Files, QDir::Name);
+    const QStringList models = QDir(m_voiceDir)
+                                   .entryList({QStringLiteral("*.onnx")}, QDir::Files, QDir::Name);
     for (const QString &m : models) {
         if (QFileInfo::exists(m_voiceDir + QLatin1Char('/') + m + QStringLiteral(".json")))
             keys << m.left(m.size() - 5);
@@ -161,9 +174,10 @@ bool VoiceDownloader::files(const QString &key, File *model, File *config, File 
 {
     const QJsonObject f = m_catalogue.value(key).toObject().value(QStringLiteral("files")).toObject();
     for (auto it = f.constBegin(); it != f.constEnd(); ++it) {
-        File *dst = it.key().endsWith(QLatin1String(".onnx")) ? model
-                  : it.key().endsWith(QLatin1String(".onnx.json")) ? config
-                  : it.key().endsWith(QLatin1String("/MODEL_CARD")) ? card : nullptr;
+        File *dst = it.key().endsWith(QLatin1String(".onnx"))         ? model
+                    : it.key().endsWith(QLatin1String(".onnx.json"))  ? config
+                    : it.key().endsWith(QLatin1String("/MODEL_CARD")) ? card
+                                                                      : nullptr;
         if (!dst)
             continue;
         const QJsonObject o = it.value().toObject();
@@ -180,7 +194,7 @@ void VoiceDownloader::refresh()
 {
     if (m_catalogueReply)
         return;
-    QNetworkRequest req { QUrl(m_server + QStringLiteral("/voices.json")) };
+    QNetworkRequest req{QUrl(m_server + QStringLiteral("/voices.json"))};
     req.setRawHeader("User-Agent", m_userAgent);
     req.setAttribute(QNetworkRequest::FollowRedirectsAttribute, true);
     m_catalogueReply = m_nam->get(req);
@@ -211,7 +225,7 @@ void VoiceDownloader::refresh()
 void VoiceDownloader::download(const QString &key)
 {
     if (!m_current.isEmpty())
-        return;   // one voice at a time
+        return; // one voice at a time
     File model, config, card;
     if (!files(key, &model, &config, &card)) {
         m_error = tr("Unknown voice %1").arg(key);
@@ -222,7 +236,7 @@ void VoiceDownloader::download(const QString &key)
     QDir().mkpath(m_voiceDir);
     m_current = key;
     m_error.clear();
-    m_pending = { model, config };
+    m_pending = {model, config};
     m_total = model.size + config.size;
     if (!card.path.isEmpty()) {
         m_pending << card;
@@ -246,7 +260,7 @@ void VoiceDownloader::startFile()
         return;
     }
     m_hash.reset();
-    QNetworkRequest req { QUrl(m_server + QLatin1Char('/') + f.path) };
+    QNetworkRequest req{QUrl(m_server + QLatin1Char('/') + f.path)};
     req.setRawHeader("User-Agent", m_userAgent);
     req.setAttribute(QNetworkRequest::FollowRedirectsAttribute, true);
     m_reply = m_nam->get(req);
@@ -297,16 +311,18 @@ void VoiceDownloader::onFileFinished()
     // Model first: a model without its config is invisible to Speech. The
     // model card comes last.
     for (const QString &part : m_fetched) {
-        const QString dest = part.left(part.size() - 9);   // drop ".download"
+        const QString dest = part.left(part.size() - 9); // drop ".download"
         QFile::remove(dest);
         if (!QFile::rename(part, dest)) {
             finish(tr("Cannot write %1").arg(dest));
             return;
         }
     }
-    QFile::remove(PiperVoice::tokensPath(m_voiceDir + QLatin1Char('/') + m_current + QStringLiteral(".onnx")));
+    QFile::remove(PiperVoice::tokensPath(m_voiceDir + QLatin1Char('/') + m_current
+                                         + QStringLiteral(".onnx")));
     QString why;
-    if (!PiperVoice::prepare(m_voiceDir + QLatin1Char('/') + m_current + QStringLiteral(".onnx"), &why)) {
+    if (!PiperVoice::prepare(m_voiceDir + QLatin1Char('/') + m_current + QStringLiteral(".onnx"),
+                             &why)) {
         finish(why);
         return;
     }
@@ -365,7 +381,7 @@ bool VoiceDownloader::remove(const QString &key)
     const QString model = m_voiceDir + QLatin1Char('/') + key + QStringLiteral(".onnx");
     QFile::remove(PiperVoice::tokensPath(model));
     QFile::remove(modelCardPath(m_voiceDir, key));
-    QFile::remove(model + QStringLiteral(".json"));   // config first: the voice disappears at once
+    QFile::remove(model + QStringLiteral(".json")); // config first: the voice disappears at once
     const bool ok = QFile::remove(model);
     emit voicesChanged();
     return ok;

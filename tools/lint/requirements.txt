@@ -1,0 +1,3 @@
+# The pre-commit that runs the lint gate (.pre-commit-config.yaml), in CI and
+# locally: pip install -r tools/lint/requirements.txt. Dependabot moves it.
+pre-commit==4.7.0

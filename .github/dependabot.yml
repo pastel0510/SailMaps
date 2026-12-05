@@ -14,3 +14,10 @@ updates:
     groups:
       actions:
         patterns: ['*']
+  # pre-commit itself (tools/lint/requirements.txt). The hooks' own versions
+  # in .pre-commit-config.yaml are moved by update.yml (pre-commit autoupdate).
+  - package-ecosystem: pip
+    directory: /tools/lint
+    schedule:
+      interval: weekly
+      day: monday

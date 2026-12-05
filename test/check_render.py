@@ -57,7 +57,7 @@ def main():
         print(("  PASS  " if cond else "  FAIL  ") + name + ("" if cond else "  -- got %s" % (got,)))
         fails += 0 if cond else 1
 
-    close = lambda c, ref, tol=24: all(abs(a - b) <= tol for a, b in zip(c, ref))
+    close = lambda c, ref, tol=24: all(abs(a - b) <= tol for a, b in zip(c, ref, strict=False))
     check("frame is 540x960", (w, h) == (540, 960), (w, h))
     for (x, y) in [(5, 5), (530, 5), (5, 900), (450, 800)]:
         check("tile colour at (%d,%d) (no gaps, no seams)" % (x, y), close(px(x, y), (0xaa, 0xd3, 0xdf)), px(x, y))

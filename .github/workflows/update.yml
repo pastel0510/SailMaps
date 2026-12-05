@@ -54,6 +54,15 @@ jobs:
         echo "stale=$([ "$status" = 1 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
         cat report.md >> "$GITHUB_STEP_SUMMARY"
 
+    - name: Update the lint hooks
+      run: |
+        # The hooks' newest releases (.pre-commit-config.yaml); build.yml's
+        # lint job then tests them like any other component.
+        python3 -m venv "$RUNNER_TEMP/lint"
+        "$RUNNER_TEMP/lint/bin/pip" install -q -r tools/lint/requirements.txt
+        "$RUNNER_TEMP/lint/bin/pre-commit" autoupdate
+        git diff --quiet .pre-commit-config.yaml || { echo; echo "Lint hooks:"; echo '```'; git diff -U0 .pre-commit-config.yaml | grep -E '^[-+] *rev:'; echo '```'; } | tee -a report.md >> "$GITHUB_STEP_SUMMARY"
+
     - name: Commit to auto/weekly-update
       id: commit
       run: |

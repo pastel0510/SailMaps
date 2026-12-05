@@ -25,7 +25,8 @@ bool MapsNetworkAccessManager::isOffline()
     return !mgr.isOnline();
 }
 
-MapsNetworkAccessManager::MapsNetworkAccessManager(const QString &cacheDir, qint64 cacheBytes,
+MapsNetworkAccessManager::MapsNetworkAccessManager(const QString &cacheDir,
+                                                   qint64 cacheBytes,
                                                    QObject *parent)
     : QNetworkAccessManager(parent)
 {
@@ -38,7 +39,8 @@ MapsNetworkAccessManager::MapsNetworkAccessManager(const QString &cacheDir, qint
     }
 }
 
-QNetworkReply *MapsNetworkAccessManager::createRequest(Operation op, const QNetworkRequest &request,
+QNetworkReply *MapsNetworkAccessManager::createRequest(Operation op,
+                                                       const QNetworkRequest &request,
                                                        QIODevice *outgoingData)
 {
     QNetworkRequest req(request);
@@ -84,5 +86,6 @@ QNetworkAccessManager *MapsNetworkAccessManagerFactory::create(QObject *parent)
     return new MapsNetworkAccessManager(m_root + QLatin1Char('/') + QString::number(n),
                                         // Split the budget, but keep the
                                         // image loader's share the larger.
-                                        n == 0 ? m_bytes / 8 : m_bytes, parent);
+                                        n == 0 ? m_bytes / 8 : m_bytes,
+                                        parent);
 }

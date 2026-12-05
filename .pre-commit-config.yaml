@@ -1,19 +1,42 @@
-# Local hooks, as in harbour-tailscale: `pip install pre-commit && pre-commit install`.
+# The lint gate. CI runs exactly this (.github/workflows/lint.yml), and a
+# release is published only when it passes. Locally:
+#   pip install pre-commit && pre-commit install      # then on every commit
+#   pre-commit run --all-files                        # everything, as CI
+# The weekly update (update.yml) moves the revs with `pre-commit autoupdate`.
 #
-# Not carried over: the qmlformat hook. It runs Qt 6's qmlformat, which
-# rewrites QML for Qt 6, while the phone runs Qt 5.6 with Silica; the
-# off-device suite would still pass, but only a device could tell.
+# QML and JavaScript are checked by qmllint in the off-device tests
+# (test/run-tests.sh), which needs Qt 5's qmllint. Not used: Qt 6's
+# qmlformat, which rewrites QML for Qt 6 while the phone runs Qt 5.6.
 fail_fast: false
+# Patches (their whitespace is content), fixtures and lupdate's output.
+exclude: (\.patch$|\.ts$|/fixtures/|^harbour-sailmaps/comaps-prebuilt/)
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:
-    -   id: trailing-whitespace
-        exclude: ^test/fixtures/
-    -   id: check-added-large-files
-  - repo: https://github.com/pocc/pre-commit-hooks
-    rev: v1.3.5
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-json
+      - id: check-merge-conflict
+      - id: check-executables-have-shebangs
+      - id: check-added-large-files
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.11.0.1
+    hooks:
+      - id: shellcheck
+        args: [--severity=warning]
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff-check
+  - repo: https://github.com/pre-commit/mirrors-clang-format
+    rev: v23.1.5
     hooks:
       - id: clang-format
-        args: [-i, --style=file:.clang-format]
-        files: ^harbour-nzbsail/src/
+        files: ^harbour-sailmaps/src/
+        types_or: [c++]
+  - repo: https://github.com/rhysd/actionlint
+    rev: v1.7.12
+    hooks:
+      - id: actionlint

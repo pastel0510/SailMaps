@@ -43,8 +43,11 @@ class MapDownloader : public QObject
 
 public:
     // dataDir holds countries.txt and countries-strings/; maps go to mapsDir.
-    MapDownloader(const QString &dataDir, const QString &mapsDir, const QString &language,
-                  const QByteArray &userAgent, QObject *parent = nullptr);
+    MapDownloader(const QString &dataDir,
+                  const QString &mapsDir,
+                  const QString &language,
+                  const QByteArray &userAgent,
+                  QObject *parent = nullptr);
 
     QVariantList catalogue() const { return m_catalogue; }
     QString mapSeries() const { return m_series; }
@@ -88,7 +91,12 @@ private:
     void start();
     void fail(const QString &message);
 
-    struct Entry { QString name, group; qint64 size; QByteArray sha1; };
+    struct Entry
+    {
+        QString name, group;
+        qint64 size;
+        QByteArray sha1;
+    };
     QHash<QString, Entry> m_entries;
     QVariantList m_catalogue;
     QString m_series;

@@ -15,14 +15,16 @@ class SherpaWorker : public QObject
     Q_OBJECT
 public:
     SherpaWorker(const QString &espeakData, std::atomic<int> *latest)
-        : m_data(espeakData), m_latest(latest) {}
+        : m_data(espeakData)
+        , m_latest(latest)
+    {}
     ~SherpaWorker() { unload(); }
 
 public Q_SLOTS:
     void run(int serial, const QString &model, const QString &text, const QString &wav)
     {
         if (serial != m_latest->load())
-            return;   // superseded while queued
+            return; // superseded while queued
         QString error;
         if (!load(model, &error)) {
             emit done(serial, QString(), error);
@@ -33,10 +35,10 @@ public Q_SLOTS:
         gen.sid = 0;
         gen.speed = 1.0f;
         gen.silence_scale = 0.2f;
-        Abort abort { serial, m_latest };
+        Abort abort{serial, m_latest};
         const QByteArray utf8 = text.toUtf8();
-        const SherpaOnnxGeneratedAudio *audio =
-            SherpaOnnxOfflineTtsGenerateWithConfig(m_tts, utf8.constData(), &gen, &SherpaWorker::progress, &abort);
+        const SherpaOnnxGeneratedAudio *audio = SherpaOnnxOfflineTtsGenerateWithConfig(
+            m_tts, utf8.constData(), &gen, &SherpaWorker::progress, &abort);
         if (serial != m_latest->load()) {
             if (audio)
                 SherpaOnnxDestroyOfflineTtsGeneratedAudio(audio);
@@ -44,7 +46,9 @@ public Q_SLOTS:
         }
         if (!audio || audio->n <= 0) {
             error = QStringLiteral("The voice produced no sound");
-        } else if (!SherpaOnnxWriteWave(audio->samples, audio->n, audio->sample_rate,
+        } else if (!SherpaOnnxWriteWave(audio->samples,
+                                        audio->n,
+                                        audio->sample_rate,
                                         QFile::encodeName(wav).constData())) {
             error = QStringLiteral("Cannot write %1").arg(wav);
         }
@@ -57,12 +61,16 @@ Q_SIGNALS:
     void done(int serial, const QString &wav, const QString &error);
 
 private:
-    struct Abort { int serial; std::atomic<int> *latest; };
+    struct Abort
+    {
+        int serial;
+        std::atomic<int> *latest;
+    };
 
     static int32_t progress(const float *, int32_t, float, void *arg)
     {
         const Abort *a = static_cast<const Abort *>(arg);
-        return a->serial == a->latest->load() ? 1 : 0;   // 0 stops sherpa
+        return a->serial == a->latest->load() ? 1 : 0; // 0 stops sherpa
     }
 
     bool load(const QString &model, QString *error)
@@ -91,7 +99,8 @@ private:
         // sherpa returns null on a bad model or data dir (and logs why).
         m_tts = SherpaOnnxCreateOfflineTts(&cfg);
         if (!m_tts) {
-            *error = QStringLiteral("Cannot load the voice %1").arg(QFileInfo(model).completeBaseName());
+            *error = QStringLiteral("Cannot load the voice %1")
+                         .arg(QFileInfo(model).completeBaseName());
             return false;
         }
         m_model = model;
@@ -120,10 +129,13 @@ SherpaTts::SherpaTts(const QString &espeakData, QObject *parent)
     m_worker = new SherpaWorker(espeakData, &m_latest);
     m_worker->moveToThread(m_thread);
     connect(m_thread, &QThread::finished, m_worker, &QObject::deleteLater);
-    connect(m_worker, &SherpaWorker::done, this, [this](int serial, const QString &wav, const QString &error) {
-        if (serial == m_latest.load())
-            emit finished(serial, wav, error);
-    });
+    connect(m_worker,
+            &SherpaWorker::done,
+            this,
+            [this](int serial, const QString &wav, const QString &error) {
+                if (serial == m_latest.load())
+                    emit finished(serial, wav, error);
+            });
     m_thread->start();
 }
 
@@ -137,8 +149,13 @@ SherpaTts::~SherpaTts()
 int SherpaTts::synthesize(const QString &model, const QString &text, const QString &wav)
 {
     const int serial = ++m_latest;
-    QMetaObject::invokeMethod(m_worker, "run", Qt::QueuedConnection, Q_ARG(int, serial),
-                              Q_ARG(QString, model), Q_ARG(QString, text), Q_ARG(QString, wav));
+    QMetaObject::invokeMethod(m_worker,
+                              "run",
+                              Qt::QueuedConnection,
+                              Q_ARG(int, serial),
+                              Q_ARG(QString, model),
+                              Q_ARG(QString, text),
+                              Q_ARG(QString, wav));
     return serial;
 }
 

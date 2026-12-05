@@ -1,0 +1,41 @@
+# The lint gate: the hooks in .pre-commit-config.yaml (shellcheck, ruff,
+# clang-format, actionlint, whitespace and YAML/JSON checks), exactly as a
+# developer runs them with `pre-commit run --all-files`. build.yml calls it
+# on every push and pull request, and a release is published only when it
+# passes. QML and JavaScript are checked by qmllint in build.yml's tests.
+name: Lint
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: The commit to check (empty for the triggering one)
+        type: string
+        required: false
+        default: ''
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pre-commit:
+    name: pre-commit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        ref: ${{ inputs.ref }}
+
+    - name: Cache the hooks' environments
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/pre-commit
+        key: pre-commit-${{ hashFiles('.pre-commit-config.yaml', 'tools/lint/requirements.txt') }}
+
+    - name: Run the hooks
+      run: |
+        python3 -m venv "$RUNNER_TEMP/lint"
+        "$RUNNER_TEMP/lint/bin/pip" install -q -r tools/lint/requirements.txt
+        "$RUNNER_TEMP/lint/bin/pre-commit" run --all-files --show-diff-on-failure --color always

@@ -17,7 +17,9 @@
 #include "voices/sherpatts.h"
 #endif
 
-Speech::Speech(QObject *parent, const QStringList &voiceDirs, const QStringList &searchPath,
+Speech::Speech(QObject *parent,
+               const QStringList &voiceDirs,
+               const QStringList &searchPath,
                const QString &espeakData)
     : QObject(parent)
     , m_voiceDirs(voiceDirs.isEmpty() ? defaultVoiceDirs() : voiceDirs)
@@ -26,20 +28,23 @@ Speech::Speech(QObject *parent, const QStringList &voiceDirs, const QStringList 
 #ifdef SAILMAPS_VOICES
     if (QFileInfo(espeakData + QStringLiteral("/phontab")).isFile()) {
         m_builtIn = new SherpaTts(espeakData, this);
-        connect(m_builtIn, &SherpaTts::finished, this, [this](int, const QString &wav, const QString &message) {
-            if (wav.isEmpty()) {
-                emit error(message);
-                return;
-            }
-            emit synthesized(wav);
-            play(wav);
-        });
+        connect(m_builtIn,
+                &SherpaTts::finished,
+                this,
+                [this](int, const QString &wav, const QString &message) {
+                    if (wav.isEmpty()) {
+                        emit error(message);
+                        return;
+                    }
+                    emit synthesized(wav);
+                    play(wav);
+                });
     }
 #else
     Q_UNUSED(espeakData)
 #endif
 #ifdef SAILMAPS_CHUM
-    for (const QString &c : { QStringLiteral("espeak-ng"), QStringLiteral("espeak") }) {
+    for (const QString &c : {QStringLiteral("espeak-ng"), QStringLiteral("espeak")}) {
         m_espeak = QStandardPaths::findExecutable(c, m_searchPath);
         if (!m_espeak.isEmpty())
             break;
@@ -126,11 +131,11 @@ QString Speech::piperModelFor(const QString &locale, const QStringList &dirs)
     QString exact, partial;
     for (const QString &d : dirs) {
         QDir dir(d);
-        QStringList models = dir.entryList({ QStringLiteral("*.onnx") }, QDir::Files, QDir::Name);
+        QStringList models = dir.entryList({QStringLiteral("*.onnx")}, QDir::Files, QDir::Name);
         for (const QString &m : models) {
             if (!QFileInfo::exists(dir.filePath(m + QStringLiteral(".json"))))
-                continue;   // Piper needs the config next to the model
-            const QString code = m.section(QLatin1Char('-'), 0, 0);   // "fi_FI"
+                continue; // Piper needs the config next to the model
+            const QString code = m.section(QLatin1Char('-'), 0, 0); // "fi_FI"
             if (code.section(QLatin1Char('_'), 0, 0).toLower() != lang)
                 continue;
             if (!region.isEmpty() && code.section(QLatin1Char('_'), 1, 1).toUpper() == region) {
@@ -160,12 +165,14 @@ void Speech::say(const QString &text)
 void Speech::sayEspeak(const QString &text)
 {
     m_proc = new QProcess(this);
-    connect(m_proc, static_cast<void (QProcess::*)(int, QProcess::ExitStatus)>(&QProcess::finished),
-            m_proc, &QObject::deleteLater);
+    connect(m_proc,
+            static_cast<void (QProcess::*)(int, QProcess::ExitStatus)>(&QProcess::finished),
+            m_proc,
+            &QObject::deleteLater);
     // The text goes in as an argument, never through a shell.
-    m_proc->start(m_espeak, QStringList() << QStringLiteral("-v") << voiceFor(m_language)
-                                          << QStringLiteral("-s") << QStringLiteral("165")
-                                          << text);
+    m_proc->start(m_espeak,
+                  QStringList() << QStringLiteral("-v") << voiceFor(m_language)
+                                << QStringLiteral("-s") << QStringLiteral("165") << text);
 }
 
 QString Speech::nextWav()
@@ -182,7 +189,7 @@ void Speech::play(const QString &wav)
 #ifdef SAILMAPS_PLAYBACK
     if (!m_player)
         m_player = new QSoundEffect(this);
-    m_player->setSource(QUrl());   // force a reload of the same path
+    m_player->setSource(QUrl()); // force a reload of the same path
     m_player->setSource(QUrl::fromLocalFile(wav));
     m_player->play();
 #else
@@ -206,21 +213,25 @@ void Speech::sayPiper(const QString &text)
     const QString wav = nextWav();
     QProcess *proc = new QProcess(this);
     m_proc = proc;
-    connect(proc, static_cast<void (QProcess::*)(int, QProcess::ExitStatus)>(&QProcess::finished),
-            this, [this, proc, wav](int code, QProcess::ExitStatus status) {
-        proc->deleteLater();
-        if (m_proc != proc)
-            return;   // stopped or superseded
-        m_proc = nullptr;
-        if (status != QProcess::NormalExit || code != 0 || !QFileInfo(wav).size()) {
-            emit error(QStringLiteral("piper failed: ") + QString::fromLocal8Bit(proc->readAllStandardError()).trimmed());
-            return;
-        }
-        emit synthesized(wav);
-        play(wav);
-    });
-    proc->start(m_piper, QStringList() << QStringLiteral("-m") << m_piperModel
-                                       << QStringLiteral("-f") << wav);
+    connect(proc,
+            static_cast<void (QProcess::*)(int, QProcess::ExitStatus)>(&QProcess::finished),
+            this,
+            [this, proc, wav](int code, QProcess::ExitStatus status) {
+                proc->deleteLater();
+                if (m_proc != proc)
+                    return; // stopped or superseded
+                m_proc = nullptr;
+                if (status != QProcess::NormalExit || code != 0 || !QFileInfo(wav).size()) {
+                    emit error(QStringLiteral("piper failed: ")
+                               + QString::fromLocal8Bit(proc->readAllStandardError()).trimmed());
+                    return;
+                }
+                emit synthesized(wav);
+                play(wav);
+            });
+    proc->start(m_piper,
+                QStringList() << QStringLiteral("-m") << m_piperModel << QStringLiteral("-f")
+                              << wav);
     proc->write(text.toUtf8());
     proc->write("\n");
     proc->closeWriteChannel();
@@ -234,7 +245,7 @@ void Speech::stop()
         p->disconnect(this);
         if (p->state() != QProcess::NotRunning) {
             p->kill();
-            p->waitForFinished(200);   // SIGKILL: reaped almost at once
+            p->waitForFinished(200); // SIGKILL: reaped almost at once
         }
         p->deleteLater();
     }

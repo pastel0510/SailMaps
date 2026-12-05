@@ -22,40 +22,46 @@
 namespace sailmaps {
 namespace comaps {
 
-struct Waypoint {
+struct Waypoint
+{
     double lat = 0, lon = 0;
     bool hasHeading = false;
-    double heading = 0;     // degrees clockwise from north
+    double heading = 0; // degrees clockwise from north
 };
 
-struct Maneuver {
-    std::string type;       // one of Providers.js MANEUVER_TYPES
-    uint32_t index = 0;     // vertex in points
+struct Maneuver
+{
+    std::string type;   // one of Providers.js MANEUVER_TYPES
+    uint32_t index = 0; // vertex in points
     std::string instruction;
     std::string street;
     int exit = 0;
 };
 
-struct RouteResult {
-    std::vector<double> lats, lons;   // the polyline
-    std::vector<double> timeAt;       // seconds from the start, per vertex
-    double length = 0;                // metres
-    double duration = 0;              // seconds
-    std::vector<Maneuver> maneuvers;  // depart ... arrive
+struct RouteResult
+{
+    std::vector<double> lats, lons;  // the polyline
+    std::vector<double> timeAt;      // seconds from the start, per vertex
+    double length = 0;               // metres
+    double duration = 0;             // seconds
+    std::vector<Maneuver> maneuvers; // depart ... arrive
 };
 
-struct Place {
+struct Place
+{
     std::string id, name, label, category;
     double lat = 0, lon = 0;
 };
 
-struct MapInfo {
-    std::string name;       // "Finland_Southern", "World"
-    int64_t version = 0;    // data version (yymmdd)
+struct MapInfo
+{
+    std::string name;    // "Finland_Southern", "World"
+    int64_t version = 0; // data version (yymmdd)
     double south = 0, west = 0, north = 0, east = 0;
 };
 
-class Core {
+class Core
+{
 public:
     /*
      * Must run before anything touches CoMaps' Platform (it reads these once):
@@ -84,15 +90,23 @@ public:
 
     // profile: "car", "bicycle" or "foot". lang: "en", "fi", ... for the
     // instructions. Returns false and sets error when there is no route.
-    bool Route(const std::vector<Waypoint> &waypoints, const std::string &profile,
-               const std::string &lang, RouteResult &out, std::string &error);
+    bool Route(const std::vector<Waypoint> &waypoints,
+               const std::string &profile,
+               const std::string &lang,
+               RouteResult &out,
+               std::string &error);
     void CancelRoute();
 
     typedef std::function<void(const std::vector<Place> &places, bool cancelled)> SearchDone;
     // Starts a search and returns at once; `done` is called exactly once.
     // Returns a handle for CancelSearch().
-    int Search(const std::string &query, bool hasNear, double lat, double lon,
-               int limit, const std::string &lang, const SearchDone &done);
+    int Search(const std::string &query,
+               bool hasNear,
+               double lat,
+               double lon,
+               int limit,
+               const std::string &lang,
+               const SearchDone &done);
     void CancelSearch(int handle);
 
 private:
@@ -100,7 +114,7 @@ private:
     std::unique_ptr<Impl> d;
 };
 
-}  // namespace comaps
-}  // namespace sailmaps
+} // namespace comaps
+} // namespace sailmaps
 
 #endif

@@ -135,7 +135,7 @@ def main():
             done[name] = repack(local, edits) if edits else local
         return done[name]
 
-    for name, (url, ref, places) in comps.items():
+    for name, (_url, ref, places) in comps.items():
         for place in places:
             if not place.startswith("@"):
                 cmake, prefix = place.rsplit(":", 1)

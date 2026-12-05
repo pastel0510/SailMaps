@@ -28,6 +28,7 @@
  * an identifying User-Agent with a way to reach the developer; without one
  * the servers may block the app.
  */
-#define SAILMAPS_USER_AGENT "SailMaps/" SAILMAPS_VERSION " (Sailfish OS; +https://github.com/pastel0510/SailMaps)"
+#define SAILMAPS_USER_AGENT \
+    "SailMaps/" SAILMAPS_VERSION " (Sailfish OS; +https://github.com/pastel0510/SailMaps)"
 
 #endif // SAILMAPS_APPINFO_H

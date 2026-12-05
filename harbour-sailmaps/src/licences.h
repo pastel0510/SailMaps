@@ -36,8 +36,11 @@ public:
     Q_INVOKABLE QString text(const QString &path) const;
 
 private:
-    void add(const QString &name, const QString &licence, const QString &role,
-             const QString &source, const QStringList &files);
+    void add(const QString &name,
+             const QString &licence,
+             const QString &role,
+             const QString &source,
+             const QStringList &files);
 
     QString m_share;
     QVariantList m_components;

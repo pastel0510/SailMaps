@@ -105,7 +105,7 @@ sb2 -t \$T cmake --build $W/build-$ARCH -j\$(nproc)
 sb2 -t \$T cmake --install $W/build-$ARCH
 " > "$WORK/build-$ARCH.log" 2>&1 || { tail -40 "$WORK/build-$ARCH.log" >&2; exit 1; }
 fi
-rm -rf "$OUT/lib" "$OUT/include"
+rm -rf "${OUT:?}/lib" "${OUT:?}/include"
 mkdir -p "$OUT/lib" "$OUT/include/sherpa-onnx/c-api"
 cp "$INST/lib/libsherpa-onnx-c-api.so" "$INST/lib/libonnxruntime.so" "$OUT/lib/"
 cp "$INST/include/sherpa-onnx/c-api/c-api.h" "$OUT/include/sherpa-onnx/c-api/"
@@ -141,7 +141,7 @@ list="$OUT/LICENSES/COMPONENTS.txt"
     echo "(voices-sources-*.tar), and can be fetched from these repositories."
     echo
 } > "$list"
-components | while IFS='|' read -r name spdx url ref files role where; do
+components | while IFS='|' read -r name spdx url ref files role _; do
     dir="$WORK/licences/$name"
     got=0
     if fetch_tree "$name" "$url" "$ref" "$dir" 2>/dev/null; then

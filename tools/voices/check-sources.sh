@@ -15,7 +15,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 missing=0
-while IFS='|' read -r name spdx url ref files role where; do
+while IFS='|' read -r name _ url ref _; do
     if ! GIT_TERMINAL_PROMPT=0 git -c init.defaultBranch=main init -q --bare "$TMP/$name" ||
        ! GIT_TERMINAL_PROMPT=0 git -C "$TMP/$name" fetch -q --depth 1 --filter=tree:0 "$url" "$ref" 2>/dev/null; then
         echo "$name $ref: cannot be fetched from $url"

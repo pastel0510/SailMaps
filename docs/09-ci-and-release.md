@@ -1,8 +1,9 @@
 # CI, versions and releases
 
-Two workflows in `.github/workflows`:
+Three workflows in `.github/workflows`:
 
 - **`build.yml`** runs on every push, pull request and tag. It:
+  - runs the lint gate (`lint.yml`, below);
   - runs the off-device suite;
   - runs the app with the real Silica in the SDK and screenshots it;
   - builds the CoMaps core and sherpa-onnx (cached);
@@ -11,7 +12,35 @@ Two workflows in `.github/workflows`:
   - publishes a release (below).
 - **`update.yml`** runs every Monday. It moves the third-party components to
   their newest releases, tests the result with `build.yml`, and lands it on
-  `main` (docs/08-freshness.md).
+  `main` (docs/08-freshness.md). It also moves the lint hooks to their
+  newest releases (`pre-commit autoupdate`).
+- **`lint.yml`** is called by `build.yml`. A release is published only when
+  it passes, and the weekly update lands on `main` only when it passes.
+
+## Lint
+
+The hooks are in `.pre-commit-config.yaml`. CI runs exactly what a developer
+runs:
+
+```
+pip install -r tools/lint/requirements.txt
+pre-commit install            # check every commit
+pre-commit run --all-files    # everything, as CI does
+```
+
+| Hook | Checks |
+|---|---|
+| shellcheck | the shell scripts, warnings and errors |
+| ruff | Python: syntax, undefined names, likely bugs (bugbear), shebangs (`ruff.toml`) |
+| clang-format | the app's C++ in `harbour-sailmaps/src`, in the style of `.clang-format` (Qt Creator's) |
+| actionlint | the workflows, including shellcheck on their `run:` scripts |
+| pre-commit-hooks | trailing whitespace, final newline, YAML and JSON syntax, merge markers, shebangs on executables, large files |
+
+QML and JavaScript are checked by `qmllint` in the off-device suite
+(`test/run-tests.sh`), which needs Qt 5's qmllint. Patches, test fixtures and
+the `.ts` translation files are left alone: their whitespace is content.
+
+Dependabot moves `pre-commit` itself (`tools/lint/requirements.txt`).
 
 ## Versions
 

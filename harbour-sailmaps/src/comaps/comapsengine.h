@@ -35,7 +35,9 @@ class CoMapsEngine : public QObject
 public:
     // dataDir: CoMaps' read-only data files; mapsDir: the .mwm maps;
     // configDir: somewhere CoMaps may keep its settings.
-    CoMapsEngine(const QString &dataDir, const QString &mapsDir, const QString &configDir,
+    CoMapsEngine(const QString &dataDir,
+                 const QString &mapsDir,
+                 const QString &configDir,
                  QObject *parent = nullptr);
     // Sets up CoMaps' environment; main() calls it first thing, before Qt
     // starts other threads (it calls setenv). The constructor calls it if

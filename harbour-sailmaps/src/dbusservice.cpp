@@ -42,7 +42,8 @@ bool AppService::registerOrForward(const QStringList &args, bool deliverLocally)
     QDBusConnectionInterface *iface = bus.interface();
     if (!iface || !iface->isServiceRegistered(serviceName()).value()) {
         qWarning("SailMaps: could not register D-Bus name %s: %s; running without it",
-                 qPrintable(serviceName()), qPrintable(bus.lastError().message()));
+                 qPrintable(serviceName()),
+                 qPrintable(bus.lastError().message()));
         m_registered = false;
         if (deliverLocally)
             for (const QString &a : args)

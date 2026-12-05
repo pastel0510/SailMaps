@@ -27,7 +27,7 @@ WESTON=$(docker run -d --rm -v "$WL":/run/wl -e XDG_RUNTIME_DIR=/run/wl $WESTON_
     weston --backend=headless-backend.so --use-pixman --width=540 --height=960 \
            --socket=wayland-0 --idle-time=0)
 trap 'docker logs $WESTON >"$OUT/weston.log" 2>&1; docker stop $WESTON >/dev/null 2>&1 || true' EXIT
-for i in $(seq 100); do [ -S "$WL/wayland-0" ] && break; sleep 0.1; done
+for _ in $(seq 100); do [ -S "$WL/wayland-0" ] && break; sleep 0.1; done
 # The SDK runs as uid 100000; the socket belongs to the container's root.
 docker exec $WESTON chmod 777 /run/wl/wayland-0
 

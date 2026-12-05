@@ -16,8 +16,8 @@
 
 #include "appinfo.h"
 #include "dbusservice.h"
-#include "networkfactory.h"
 #include "licences.h"
+#include "networkfactory.h"
 #include "speech.h"
 #include "voices/voicedownloader.h"
 
@@ -48,8 +48,10 @@ int main(int argc, char *argv[])
     // app's own Sailjail-writable directories. Prepared now, before D-Bus
     // and QML start threads of their own: it sets environment variables.
     QString comapsData = QString::fromLocal8Bit(qgetenv("SAILMAPS_COMAPS_DATA"));
-    if (comapsData.isEmpty()) comapsData = SailfishApp::pathTo(QStringLiteral("comaps")).toLocalFile();
-    const QString mapsDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/maps");
+    if (comapsData.isEmpty())
+        comapsData = SailfishApp::pathTo(QStringLiteral("comaps")).toLocalFile();
+    const QString mapsDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)
+                            + QStringLiteral("/maps");
     const QString comapsConfig = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
     CoMapsEngine::prepare(comapsData, mapsDir, comapsConfig);
 #endif
@@ -70,11 +72,14 @@ int main(int argc, char *argv[])
     // Piper voices: built in with CONFIG+=voices (espeak-ng-data installed
     // with the app), or a `piper` executable in the Chum build.
     QString espeakData = QString::fromLocal8Bit(qgetenv("SAILMAPS_ESPEAK_DATA"));
-    if (espeakData.isEmpty()) espeakData = SailfishApp::pathTo(QStringLiteral("espeak-ng-data")).toLocalFile();
+    if (espeakData.isEmpty())
+        espeakData = SailfishApp::pathTo(QStringLiteral("espeak-ng-data")).toLocalFile();
     Speech *speech = new Speech(app.data(), QStringList(), QStringList(), espeakData);
-    VoiceDownloader *voices = new VoiceDownloader(
-        speech->voiceDir(), QStandardPaths::writableLocation(QStandardPaths::CacheLocation),
-        QByteArrayLiteral(SAILMAPS_USER_AGENT), app.data());
+    VoiceDownloader *voices = new VoiceDownloader(speech->voiceDir(),
+                                                  QStandardPaths::writableLocation(
+                                                      QStandardPaths::CacheLocation),
+                                                  QByteArrayLiteral(SAILMAPS_USER_AGENT),
+                                                  app.data());
     voices->setLanguage(QLocale().name());
     QObject::connect(voices, &VoiceDownloader::voicesChanged, speech, &Speech::rescan);
 
@@ -85,7 +90,7 @@ int main(int argc, char *argv[])
     ctx->setContextProperty(QStringLiteral("Licences"),
                             new Licences(SailfishApp::pathTo(QString()).toLocalFile(), app.data()));
 #ifdef SAILMAPS_VOICES
-    ctx->setContextProperty(QStringLiteral("builtInVoices"), true);   // About credits
+    ctx->setContextProperty(QStringLiteral("builtInVoices"), true); // About credits
 #else
     ctx->setContextProperty(QStringLiteral("builtInVoices"), false);
 #endif
@@ -107,8 +112,11 @@ int main(int argc, char *argv[])
 
 #ifdef SAILMAPS_COMAPS
     CoMapsEngine *comaps = new CoMapsEngine(comapsData, mapsDir, comapsConfig, app.data());
-    MapDownloader *downloader = new MapDownloader(comapsData, mapsDir, QLocale().name().left(2),
-                                                  QByteArrayLiteral(SAILMAPS_USER_AGENT), app.data());
+    MapDownloader *downloader = new MapDownloader(comapsData,
+                                                  mapsDir,
+                                                  QLocale().name().left(2),
+                                                  QByteArrayLiteral(SAILMAPS_USER_AGENT),
+                                                  app.data());
     QObject::connect(downloader, &MapDownloader::mapsChanged, comaps, &CoMapsEngine::reloadMaps);
     ctx->setContextProperty(QStringLiteral("comapsEngine"), comaps);
     ctx->setContextProperty(QStringLiteral("mapDownloader"), downloader);

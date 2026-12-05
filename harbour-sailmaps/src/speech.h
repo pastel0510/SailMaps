@@ -43,7 +43,8 @@ public:
     /*! \a voiceDirs and \a searchPath are for tests; empty means the
      *  defaults (voiceDirs() and $PATH). \a espeakData is the espeak-ng-data
      *  the built-in engine reads (voices build only). */
-    explicit Speech(QObject *parent = nullptr, const QStringList &voiceDirs = QStringList(),
+    explicit Speech(QObject *parent = nullptr,
+                    const QStringList &voiceDirs = QStringList(),
                     const QStringList &searchPath = QStringList(),
                     const QString &espeakData = QString());
 
@@ -89,10 +90,10 @@ private:
 
     QStringList m_voiceDirs;
     QStringList m_searchPath;
-    QString m_espeak;          // espeak-ng / espeak executable
-    QString m_piper;           // piper executable
-    QString m_piperModel;      // model for the current language
-    SherpaTts *m_builtIn = nullptr;   // voices build
+    QString m_espeak;               // espeak-ng / espeak executable
+    QString m_piper;                // piper executable
+    QString m_piperModel;           // model for the current language
+    SherpaTts *m_builtIn = nullptr; // voices build
     bool m_useBuiltIn = false;
     QString m_engine;
     QString m_language = QStringLiteral("en");

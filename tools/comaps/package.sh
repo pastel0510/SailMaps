@@ -60,7 +60,7 @@ cp "$D/classificator.txt" "$D/types.txt" "$D/categories.txt" "$D/countries.txt" 
 for dir in sound-strings countries-strings; do
   mkdir -p "$OUT/data/$dir"
   # The app's languages; English is the fallback.
-  for l in en fi; do
+  for l in en "fi"; do
     for f in "$D/$dir/$l.json" "$D/$dir/$l.json/localize.json"; do
       [ -f "$f" ] && { mkdir -p "$(dirname "$OUT/data/$dir/${f#"$D/$dir/"}")"; cp "$f" "$OUT/data/$dir/${f#"$D/$dir/"}"; }
     done

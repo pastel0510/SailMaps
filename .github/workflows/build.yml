@@ -45,6 +45,14 @@ env:
   SDK_DIGEST: sha256:e7c4379393b17ee63d7f7443ce9930c315a61fdb2e732016346ccbe8c934435e
 
 jobs:
+  # shellcheck, ruff, clang-format, actionlint, ... (lint.yml); a release
+  # needs it to pass.
+  lint:
+    name: Lint
+    uses: ./.github/workflows/lint.yml
+    with:
+      ref: ${{ inputs.ref }}
+
   # The version this commit is built as: X.Y.N with N counting the commits on
   # main (tools/version.sh). The release goes out under tag vX.Y.N.
   version:
@@ -84,6 +92,7 @@ jobs:
         INPUT_REF: ${{ inputs.ref }}
         PUBLISH: ${{ inputs.publish }}
       run: |
+        # shellcheck disable=SC2153  # PUBLISH comes from env
         publish=false
         if [ "$GITHUB_REF_TYPE" = tag ]; then publish=true
         elif [ "$GITHUB_REF" = refs/heads/main ] && [ -z "$INPUT_REF" ]; then
@@ -124,7 +133,7 @@ jobs:
             echo "::warning::built-in voices left out of this build: $line"
           done
           { echo "### Built-in voices left out"; echo; echo "The source of these components cannot be fetched:"; echo
-            echo "$missing" | sed 's/^/- /'; } >> "$GITHUB_STEP_SUMMARY"
+            while read -r line; do echo "- $line"; done <<< "$missing"; } >> "$GITHUB_STEP_SUMMARY"
         fi
 
   test:
@@ -246,7 +255,7 @@ jobs:
       if: always()
       run: |
         echo SHOTS-BEGIN
-        tar czf - -C shots $(cd shots && ls *.png 2>/dev/null) | base64 -w 0 | fold -w 4000
+        (cd shots && tar czf - -- *.png) | base64 -w 0 | fold -w 4000
         echo; echo SHOTS-END
 
     - name: Upload screenshots
@@ -294,7 +303,7 @@ jobs:
         sudo apt-get install -y -qq --no-install-recommends mesa-common-dev libegl-dev libgl-dev python3-venv >/dev/null
         mkdir -p "$RUNNER_TEMP/comaps"
         tools/comaps/fetch.sh "$RUNNER_TEMP/comaps"
-        RELEASE=$RELEASE tools/comaps/build-sfos.sh "$RUNNER_TEMP/comaps" ${{ matrix.arch }} \
+        tools/comaps/build-sfos.sh "$RUNNER_TEMP/comaps" ${{ matrix.arch }} \
           "coderus/sailfishos-platform-sdk:$RELEASE@$SDK_DIGEST"
         tar czf comaps-core-${{ matrix.arch }}.tar.gz -C "$RUNNER_TEMP/comaps/prebuilt-${{ matrix.arch }}" .
 
@@ -338,7 +347,7 @@ jobs:
       run: |
         sudo apt-get update -qq
         sudo apt-get install -y -qq --no-install-recommends cmake ninja-build >/dev/null
-        SDK_IMAGE="coderus/sailfishos-platform-sdk:$RELEASE@$SDK_DIGEST" RELEASE=$RELEASE \
+        SDK_IMAGE="coderus/sailfishos-platform-sdk:$RELEASE@$SDK_DIGEST" \
           tools/voices/fetch-sherpa.sh aarch64 "$RUNNER_TEMP/sherpa" "$RUNNER_TEMP/voices-work"
         tar czf sherpa-aarch64.tar.gz -C "$RUNNER_TEMP/sherpa" .
 
@@ -533,8 +542,8 @@ jobs:
 
   publish:
     name: Publish the release
-    needs: [version, voices-source, test, build, start-app]
-    if: ${{ !cancelled() && needs.version.outputs.publish == 'true' && needs.test.result == 'success' && needs.build.result == 'success' && needs.start-app.result == 'success' }}
+    needs: [version, voices-source, lint, test, build, start-app]
+    if: ${{ !cancelled() && needs.version.outputs.publish == 'true' && needs.lint.result == 'success' && needs.test.result == 'success' && needs.build.result == 'success' && needs.start-app.result == 'success' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write      # create the release
@@ -573,7 +582,7 @@ jobs:
 
     - name: Checksums
       run: |
-        cd RPMS
+        cd RPMS || exit 1
         shopt -s nullglob   # no .tar while the voices are left out
         sha256sum -- *.rpm *.tar > SHA256SUMS
         cat SHA256SUMS
@@ -633,6 +642,7 @@ jobs:
           gh release upload "$TAG" "${files[@]}"
           gh release edit "$TAG" --notes-file notes.md
         else
+          # shellcheck disable=SC2086  # $target and $prerelease are option lists
           gh release create "$TAG" "${files[@]}" \
             --title "SailMaps ${TAG#v}" --notes-file notes.md $target $prerelease
         fi

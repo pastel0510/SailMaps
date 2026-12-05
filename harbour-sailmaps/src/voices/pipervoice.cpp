@@ -9,7 +9,7 @@
 
 namespace {
 
-const int kMetadataField = 14;     // ModelProto.metadata_props
+const int kMetadataField = 14; // ModelProto.metadata_props
 const int kLengthDelimited = 2;
 
 bool readVarint(QFile &f, quint64 *out)
@@ -104,15 +104,15 @@ QJsonObject readConfig(const QString &onnxJson, QString *error)
 QString englishName(const QString &code)
 {
     static const char *const names[][2] = {
-        { "ar", "Arabic" }, { "ca", "Catalan" }, { "cs", "Czech" }, { "cy", "Welsh" },
-        { "da", "Danish" }, { "de", "German" }, { "el", "Greek" }, { "en", "English" },
-        { "es", "Spanish" }, { "fa", "Persian" }, { "fi", "Finnish" }, { "fr", "French" },
-        { "hu", "Hungarian" }, { "is", "Icelandic" }, { "it", "Italian" }, { "ka", "Georgian" },
-        { "kk", "Kazakh" }, { "lb", "Luxembourgish" }, { "lv", "Latvian" }, { "nl", "Dutch" },
-        { "no", "Norwegian" }, { "pl", "Polish" }, { "pt", "Portuguese" }, { "ro", "Romanian" },
-        { "ru", "Russian" }, { "sk", "Slovak" }, { "sl", "Slovenian" }, { "sr", "Serbian" },
-        { "sv", "Swedish" }, { "sw", "Swahili" }, { "tr", "Turkish" }, { "uk", "Ukrainian" },
-        { "vi", "Vietnamese" }, { "zh", "Chinese" },
+        {"ar", "Arabic"},     {"ca", "Catalan"},       {"cs", "Czech"},      {"cy", "Welsh"},
+        {"da", "Danish"},     {"de", "German"},        {"el", "Greek"},      {"en", "English"},
+        {"es", "Spanish"},    {"fa", "Persian"},       {"fi", "Finnish"},    {"fr", "French"},
+        {"hu", "Hungarian"},  {"is", "Icelandic"},     {"it", "Italian"},    {"ka", "Georgian"},
+        {"kk", "Kazakh"},     {"lb", "Luxembourgish"}, {"lv", "Latvian"},    {"nl", "Dutch"},
+        {"no", "Norwegian"},  {"pl", "Polish"},        {"pt", "Portuguese"}, {"ro", "Romanian"},
+        {"ru", "Russian"},    {"sk", "Slovak"},        {"sl", "Slovenian"},  {"sr", "Serbian"},
+        {"sv", "Swedish"},    {"sw", "Swahili"},       {"tr", "Turkish"},    {"uk", "Ukrainian"},
+        {"vi", "Vietnamese"}, {"zh", "Chinese"},
     };
     for (const auto &n : names) {
         if (code == QLatin1String(n[0]))
@@ -168,8 +168,7 @@ QMap<QString, QString> metadata(const QString &onnx, QString *error)
             }
             break;
         }
-        default:
-            skip = quint64(-1);
+        default: skip = quint64(-1);
         }
         if (skip == quint64(-1) || (skip && !f.seek(f.pos() + qint64(skip)))) {
             fail(error, QStringLiteral("%1 is not an ONNX model").arg(QFileInfo(onnx).fileName()));
@@ -195,20 +194,27 @@ QMap<QString, QString> sherpaMetadata(const QString &onnxJson, QString *error)
     }
     QString voice = cfg.value(QStringLiteral("lang_code")).toString();
     if (voice.isEmpty())
-        voice = cfg.value(QStringLiteral("espeak")).toObject().value(QStringLiteral("voice")).toString();
+        voice = cfg.value(QStringLiteral("espeak"))
+                    .toObject()
+                    .value(QStringLiteral("voice"))
+                    .toString();
     if (voice == QLatin1String("pt-PT"))
-        voice = QStringLiteral("pt");   // as sherpa's script does
+        voice = QStringLiteral("pt"); // as sherpa's script does
     const QJsonObject lang = cfg.value(QStringLiteral("language")).toObject();
     QString name = lang.value(QStringLiteral("name_english")).toString();
     if (name.isEmpty()) {
         const QString code = lang.value(QStringLiteral("code")).toString(voice);
-        name = englishName(code.section(QLatin1Char('_'), 0, 0).section(QLatin1Char('-'), 0, 0).toLower());
+        name = englishName(
+            code.section(QLatin1Char('_'), 0, 0).section(QLatin1Char('-'), 0, 0).toLower());
     }
-    int rate = cfg.value(QStringLiteral("audio")).toObject().value(QStringLiteral("sample_rate")).toInt();
+    int rate
+        = cfg.value(QStringLiteral("audio")).toObject().value(QStringLiteral("sample_rate")).toInt();
     if (rate == 22500)
-        rate = 22050;   // a known typo in some voices' configs
+        rate = 22050; // a known typo in some voices' configs
     if (voice.isEmpty() || rate <= 0) {
-        fail(error, QStringLiteral("%1 lacks the espeak voice or sample rate").arg(QFileInfo(onnxJson).fileName()));
+        fail(error,
+             QStringLiteral("%1 lacks the espeak voice or sample rate")
+                 .arg(QFileInfo(onnxJson).fileName()));
         return m;
     }
     m.insert(QStringLiteral("model_type"), QStringLiteral("vits"));
@@ -217,7 +223,8 @@ QMap<QString, QString> sherpaMetadata(const QString &onnxJson, QString *error)
     m.insert(QStringLiteral("voice"), voice);
     m.insert(QStringLiteral("version"), QStringLiteral("1"));
     m.insert(QStringLiteral("has_espeak"), QStringLiteral("1"));
-    m.insert(QStringLiteral("n_speakers"), QString::number(qMax(1, cfg.value(QStringLiteral("num_speakers")).toInt(1))));
+    m.insert(QStringLiteral("n_speakers"),
+             QString::number(qMax(1, cfg.value(QStringLiteral("num_speakers")).toInt(1))));
     m.insert(QStringLiteral("sample_rate"), QString::number(rate));
     return m;
 }
@@ -229,7 +236,8 @@ QString tokensPath(const QString &onnx)
 
 bool isPrepared(const QString &onnx)
 {
-    return QFileInfo::exists(tokensPath(onnx)) && metadata(onnx).contains(QStringLiteral("comment"));
+    return QFileInfo::exists(tokensPath(onnx))
+           && metadata(onnx).contains(QStringLiteral("comment"));
 }
 
 bool prepare(const QString &onnx, QString *error)
@@ -250,7 +258,8 @@ bool prepare(const QString &onnx, QString *error)
         for (auto it = ids.constBegin(); it != ids.constEnd(); ++it) {
             if (it.key() == QLatin1String("\n"))
                 continue;
-            const int id = it.value().isArray() ? it.value().toArray().first().toInt() : it.value().toInt();
+            const int id = it.value().isArray() ? it.value().toArray().first().toInt()
+                                                : it.value().toInt();
             text += it.key().toUtf8() + ' ' + QByteArray::number(id) + '\n';
         }
         QSaveFile out(tokensPath(onnx));
@@ -267,7 +276,7 @@ bool prepare(const QString &onnx, QString *error)
         return false;
     }
     if (have.contains(QStringLiteral("comment")))
-        return true;   // converted by sherpa already, or by an earlier run
+        return true; // converted by sherpa already, or by an earlier run
     const QMap<QString, QString> add = sherpaMetadata(json, error);
     if (add.isEmpty())
         return false;
