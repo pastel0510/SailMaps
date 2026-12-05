@@ -85,6 +85,10 @@ rm -rf %{buildroot}%{_datadir}/%{name}/qml/chum
 %endif
 # mb2 leaves the binary unstripped; rpmlint and Harbour's validator flag it.
 %{__strip} %{buildroot}%{_bindir}/%{name}
+# The voices build's private libraries come with symbols (the validator warns).
+if [ -d %{buildroot}%{_datadir}/%{name}/lib ]; then
+    %{__strip} --strip-unneeded %{buildroot}%{_datadir}/%{name}/lib/*.so
+fi
 
 %files
 %defattr(-,root,root,-)

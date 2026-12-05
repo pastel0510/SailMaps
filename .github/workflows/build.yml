@@ -59,9 +59,7 @@ jobs:
 
     - name: Build the CoMaps core (host)
       if: steps.comaps-host.outputs.cache-hit != 'true'
-      run: |
-        mkdir -p "$HOME/comaps-host"
-        tools/comaps/build-host.sh "$HOME/comaps-host"
+      run: tools/comaps/build-host.sh "$HOME/comaps-host"
 
     # A current map from CoMaps' servers, fetched as the app does, so the
     # engine is tested on today's map format and not only on the 2021 test

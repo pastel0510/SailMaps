@@ -5,7 +5,7 @@
 #   COMAPS_DIR=WORK_DIR/prebuilt SAILMAPS_TEST_MWM=WORK_DIR/prebuilt/test-maps/minsk-pass.mwm ./test/run-tests.sh
 # About 3 minutes on 4 cores after fetch.sh. Needs qtbase5-dev, cmake, ninja.
 set -euo pipefail
-WORK=$(cd "${1:?work dir}" && pwd)
+mkdir -p "${1:?work dir}"; WORK=$(cd "$1" && pwd)
 HERE=$(cd "$(dirname "$0")" && pwd)
 [ -d "$WORK/src" ] || "$HERE/fetch.sh" "$WORK"
 export PYTHONPATH=$HERE/shims/pyshim

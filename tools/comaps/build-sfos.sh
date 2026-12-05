@@ -5,14 +5,18 @@
 # About 20 minutes per architecture on 4 cores. RELEASE picks the SDK target
 # (default 5.2.0.15).
 set -euo pipefail
-WORK=$(cd "${1:?work dir}" && pwd)
+mkdir -p "${1:?work dir}"; WORK=$(cd "$1" && pwd)
 ARCH=${2:?aarch64, armv7hl or i486}
 IMG=${3:-coderus/sailfishos-platform-sdk:5.2.0.15}
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../.." && pwd)
 [ -d "$WORK/src" ] || "$HERE/fetch.sh" "$WORK"
 # 32-bit targets: libs/coding/internal/file64_api.hpp needs a 64-bit off_t.
-FLAGS="-fPIC"; LFS=""
+# CoMaps builds with -ffast-math, under which glibc's math.h declares SIMD
+# variants of the maths functions, and GCC vectorises calls into them: on
+# aarch64 that links libmvec.so.1, which Harbour rejects. Hiding
+# __FAST_MATH__ from the headers keeps fast-math code without them.
+FLAGS="-fPIC -U__FAST_MATH__"; LFS=""
 case "$ARCH" in armv7hl|i486) LFS="-D_FILE_OFFSET_BITS=64" ;; esac
 # Sailfish has no desktop <GL/gl.h>, which drape includes; the core only
 # needs drape/color.hpp, so the host's Khronos headers let it compile.
