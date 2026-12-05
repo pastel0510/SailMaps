@@ -69,7 +69,8 @@ and the spec passes it to the app, which shows it under About. With
   as GitHub release `vX.Y.N` once its tests and builds pass. The release has
   the RPMs for every architecture, the source of the bundled voice components
   (docs/07-licences.md), checksums and a signed build attestation. Its notes
-  list the commits since the previous release. To install on a phone,
+  start with the AI usage notice from the top of README.md (the build fails
+  without it), then list the commits since the previous release. To install on a phone,
   download the aarch64 RPM from the newest release
   (<https://github.com/pastel0510/SailMaps/releases/latest>) and open it on
   the phone, or run `pkcon install-local` on it.

@@ -620,6 +620,10 @@ jobs:
             echo "first build after the source is available again."
           } >> notes.md
         fi
+        # The AI usage notice from the top of README.md, first in every release.
+        sed -n '/^> \*\*AI usage notice/,/^$/p' README.md > notice.md
+        [ -s notice.md ] || { echo "README.md has no AI usage notice"; exit 1; }
+        cat notice.md notes.md > notes-all.md && mv notes-all.md notes.md
         cat notes.md
       env:
         VOICES: ${{ needs.voices-source.outputs.available == 'true' }}
