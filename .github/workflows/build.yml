@@ -49,6 +49,39 @@ jobs:
     - name: Run the suite
       run: ./test/run-tests.sh
 
+  # The app with the REAL Silica (Qt 5.6, SDK i486 target, software GL)
+  # driven through a tour of its pages; screenshots are uploaded. Fails on
+  # a failed step or any QML warning. Not in publish's needs.
+  silica:
+    name: Real Silica screenshots
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+    - name: Free disk space for the SDK image
+      run: |
+        sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup \
+          /opt/hostedtoolcache/CodeQL /usr/share/swift
+        docker image prune --all --force > /dev/null
+
+    - name: Install Weston
+      run: |
+        sudo apt-get update -qq
+        sudo apt-get install -y -qq --no-install-recommends weston >/dev/null
+
+    - name: Tour
+      env:
+        SDK_IMAGE: coderus/sailfishos-platform-sdk:${{ env.RELEASE }}@${{ env.SDK_DIGEST }}
+      run: ./test/silica-run/run.sh shots
+
+    - name: Upload screenshots
+      if: always()
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: silica-screenshots
+        path: shots
+
   build:
     name: Build ${{ matrix.arch }}
     runs-on: ubuntu-24.04

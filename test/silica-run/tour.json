@@ -1,0 +1,36 @@
+[
+  {"eval": "Backend.setSetting('tileSource', 'custom'); Backend.setSetting('customTileUrl', 'http://127.0.0.1:8421/tiles/{z}/{x}/{y}.png'); Backend.setSetting('geocoderUrl', 'http://127.0.0.1:8421/photon'); Backend.setSetting('routerUrl', 'http://127.0.0.1:8421/valhalla'); Backend.setSetting('voice', false); true"},
+  {"wait": 2000},
+  {"shot": "01-map"},
+
+  {"eval": "Backend.onFix({ lat: 60.1600, lon: 24.9300, accuracy: 8, speed: 0 }); pageStack.currentPage.showPlace({ id: 'osm:N1', name: 'Café Mock', label: 'Testikatu 1, Helsinki', lat: 60.1716, lon: 24.9372, bounds: null, category: 'cafe', address: {}, source: 'photon' }, true); true"},
+  {"wait": 2500},
+  {"shot": "02-place"},
+
+  {"eval": "pageStack.currentPage.routeTo(pageStack.currentPage.place); true"},
+  {"wait": 2500},
+  {"eval": "!!Backend.route"},
+  {"shot": "03-route-preview"},
+
+  {"eval": "Backend.startNavigation(); var p = Backend.route.points[Math.floor(Backend.route.points.length / 4)]; Backend.onFix({ lat: p.lat, lon: p.lon, accuracy: 5, speed: 10, heading: 0 }); Backend.navigating"},
+  {"wait": 2500},
+  {"shot": "04-navigating"},
+
+  {"eval": "Backend.clearRoute(); pageStack.currentPage.place = null; pageStack.push(Qt.resolvedUrl('pages/SearchPage.qml')); true"},
+  {"wait": 1500},
+  {"shot": "05-search"},
+  {"eval": "pageStack.pop(null, PageStackAction.Immediate); pageStack.push(Qt.resolvedUrl('pages/MenuPage.qml'), {}, PageStackAction.Immediate); true"},
+  {"wait": 1500},
+  {"shot": "06-menu"},
+  {"eval": "pageStack.pop(null, PageStackAction.Immediate); pageStack.push(Qt.resolvedUrl('pages/SettingsPage.qml'), {}, PageStackAction.Immediate); true"},
+  {"wait": 1500},
+  {"shot": "07-settings"},
+  {"eval": "pageStack.pop(null, PageStackAction.Immediate); pageStack.push(Qt.resolvedUrl('pages/BookmarksPage.qml'), {}, PageStackAction.Immediate); true"},
+  {"wait": 1500},
+  {"shot": "08-bookmarks"},
+  {"eval": "pageStack.pop(null, PageStackAction.Immediate); pageStack.push(Qt.resolvedUrl('pages/AboutPage.qml'), {}, PageStackAction.Immediate); true"},
+  {"wait": 1500},
+  {"shot": "09-about"},
+  {"eval": "pageStack.pop(null, PageStackAction.Immediate); true"},
+  {"wait": 500}
+]
