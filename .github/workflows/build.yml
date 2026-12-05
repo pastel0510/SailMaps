@@ -304,6 +304,12 @@ jobs:
         path: sherpa-aarch64.tar.gz
         retention-days: 7
 
+    # Every release publishes the source of these components
+    # (source-bundle.sh). Fetch it on every build, not only when publishing,
+    # so that a pin with no source upstream fails here and not at a release.
+    - name: Source of the bundled voice components
+      run: tools/voices/source-bundle.sh "$RUNNER_TEMP/voices-sources-out" "$RUNNER_TEMP/voices-sources"
+
   build:
     name: Build ${{ matrix.arch }}
     needs: [version, comaps-core, voices-core]
