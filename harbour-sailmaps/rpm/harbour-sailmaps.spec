@@ -59,7 +59,9 @@ Url:
 %setup -q -n %{name}-%{version}
 
 %build
-%qmake5 %{?sailmaps_chum:CONFIG+=chum}
+# CoMaps' offline routing and search are linked in when a prebuilt core is
+# next to the sources (tools/comaps/build-sfos.sh; CI unpacks it there).
+%qmake5 %{?sailmaps_chum:CONFIG+=chum} $(test -e comaps-prebuilt/lib/librouting.a && echo CONFIG+=comaps)
 %make_build
 
 %install

@@ -36,6 +36,15 @@ Item {
         var s = TileSources.source(settings.tileSource, settings.customTileUrl)
         return s.vector && !vectorMaps ? TileSources.source(TileSources.DEFAULT) : s
     }
+    // The CoMaps engine (CONFIG+=comaps builds), else null.
+    readonly property var comaps: typeof comapsEngine !== "undefined" ? comapsEngine : null
+    readonly property var caps: comaps ? ["comaps"] : []
+    readonly property var mapDownloads: typeof mapDownloader !== "undefined" ? mapDownloader : null
+    // Settings: a map server of the user's own instead of CoMaps' mirrors.
+    onSettingsChanged: if (mapDownloads) mapDownloads.servers = settings.mapServer ? [settings.mapServer] : []
+    // A provider saved earlier that this build lacks falls back to the default.
+    readonly property string geocoderId: Providers.effective(Providers.GEOCODERS, settings.geocoder, caps, Providers.DEFAULT_GEOCODER)
+    readonly property string routerId: Providers.effective(Providers.ROUTERS, settings.router, caps, Providers.DEFAULT_ROUTER)
     readonly property bool voiceAvailable: typeof Speech !== "undefined" && Speech !== null && Speech.available
     // Locale for router instructions and the geocoder ("fi-FI").
     property string locale: Qt.locale().name.replace("_", "-")
@@ -77,10 +86,10 @@ Item {
     }
 
     function geocoderCfg() {
-        return Providers.config(Providers.GEOCODERS, settings.geocoder, settings.geocoderUrl)
+        return Providers.config(Providers.GEOCODERS, geocoderId, settings.geocoderUrl, { engine: comaps })
     }
     function routerCfg() {
-        return Providers.config(Providers.ROUTERS, settings.router, settings.routerUrl)
+        return Providers.config(Providers.ROUTERS, routerId, settings.routerUrl, { engine: comaps })
     }
 
     // --- search --------------------------------------------------------------
@@ -95,7 +104,7 @@ Item {
                     category: "", address: {}, source: "coordinates" }])
             return { cancel: function () {} }
         }
-        return Providers.geocoder(settings.geocoder).search(cfg, query,
+        return Providers.geocoder(geocoderId).search(cfg, query,
             { near: near, limit: 20, lang: locale },
             onOk, function (e) { if (onErr) onErr(e.message) })
     }
@@ -103,7 +112,7 @@ Item {
     function reverse(lat, lon, onOk) {
         var cfg = geocoderCfg()
         if (cfg.reverse === false) { onOk(null); return { cancel: function () {} } }
-        return Providers.geocoder(settings.geocoder).reverse(cfg, lat, lon, { lang: locale },
+        return Providers.geocoder(geocoderId).reverse(cfg, lat, lon, { lang: locale },
             onOk, function () { onOk(null) })
     }
 
@@ -130,7 +139,7 @@ Item {
         var profile = opts.profile || routeProfile
         routing = true
         routeError = ""
-        _routeReq = Providers.router(settings.router).route(routerCfg(), wps, {
+        _routeReq = Providers.router(routerId).route(routerCfg(), wps, {
             profile: profile, lang: locale, units: settings.units,
             avoid: { tolls: settings.avoidTolls, highways: settings.avoidHighways, ferries: settings.avoidFerries }
         }, function (r) {

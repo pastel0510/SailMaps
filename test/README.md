@@ -16,7 +16,25 @@ and Python 3. No Sailfish SDK. The exit code is the number of failed groups.
 | Provider conformance | Photon, Nominatim, OSM Scout, Valhalla and OSRM answers from `mock_server.py` come out in the `Providers.md` shape; errors and timeouts |
 | MapView render | tile maths and a real render to PNG, checked pixel by pixel (`check_render.py`) |
 | Backend end to end | through the real C++ network factory (`qmlrun/`): search, routing, a whole navigation session with a wrong turn and reroute, arrival, User-Agent, offline cache |
-| Page instantiation | all 21 pages and components create without errors (`pageload/`) |
+| Map downloader | CoMaps map catalogue, URL scheme, queue, mirror fallback, checksum, cancel, delete, against a local HTTP server (`mapdownloader/`) |
+| CoMaps engine | the real CoMaps core on CoMaps' test map: routes, via points, cancel, search (`comaps/`); needs `COMAPS_DIR`, see below |
+| Page instantiation | all 24 pages and components create without errors (`pageload/`) |
+
+## The CoMaps engine
+
+`test/comaps/` links the real CoMaps libraries, so it needs a desktop build of
+them (about 5 minutes once):
+
+```
+tools/comaps/build-host.sh ~/comaps-host
+COMAPS_DIR=~/comaps-host/prebuilt SAILMAPS_TEST_MWM=~/comaps-host/prebuilt/test-maps/minsk-pass.mwm ./test/run-tests.sh
+```
+
+Without `COMAPS_DIR` that group is skipped. With `SAILMAPS_REAL_MWM`
+pointing at a current map (CI fetches Andorra with `tools/comaps/fetch-map.py`)
+it also routes and searches on that. Setting `SAILMAPS_COMAPS_FIXTURE=test/comaps`
+rewrites `fixture-route-car.js`, the real engine's route that
+`tst_providers.qml` checks `CoMaps.js` against.
 
 ## What the Silica stub can and cannot prove
 

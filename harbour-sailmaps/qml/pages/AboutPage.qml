@@ -1,6 +1,7 @@
 /* AboutPage — version, data credits, and the services' terms. */
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import "../api"
 
 Page {
     allowedOrientations: Orientation.All
@@ -20,8 +21,13 @@ Page {
                 linkColor: Theme.highlightColor
                 onLinkActivated: Qt.openUrlExternally(link)
                 text: qsTr("Version %1").arg(typeof appVersion !== "undefined" ? appVersion : "") + "<br><br>"
-                      + qsTr("A native Sailfish OS map and navigation app in the spirit of CoMaps. "
-                             + "It is an independent implementation, not a port, and shares no code with CoMaps.")
+                      + (Backend.comaps
+                         ? qsTr("A native Sailfish OS map and navigation app in the spirit of CoMaps. "
+                                + "Offline search and routing use the CoMaps core (Apache License 2.0), "
+                                + "© CoMaps contributors and Organic Maps contributors; its maps come from "
+                                + "the CoMaps project's servers.")
+                         : qsTr("A native Sailfish OS map and navigation app in the spirit of CoMaps. "
+                                + "It is an independent implementation, not a port, and shares no code with CoMaps."))
                       + "<br><br>"
                       + qsTr("Map data © OpenStreetMap contributors, available under the Open Database Licence.")
                       + " <a href=\"https://www.openstreetmap.org/copyright\">openstreetmap.org/copyright</a><br><br>"

@@ -1,0 +1,15 @@
+diff --git a/libs/routing/cross_mwm_graph.cpp b/libs/routing/cross_mwm_graph.cpp
+index a936b70..be75be1 100644
+--- a/libs/routing/cross_mwm_graph.cpp
++++ b/libs/routing/cross_mwm_graph.cpp
+@@ -187,6 +187,10 @@ void CrossMwmGraph::Purge()
+ 
+ void CrossMwmGraph::GetTwinFeature(Segment const & segment, bool isOutgoing, vector<Segment> & twins)
+ {
++  // SailMaps spike: test MWMs such as data/minsk-pass.mwm have no cross_mwm section.
++  if (!CrossMwmSectionExists(segment.GetMwmId()))
++    return;
++
+   m_crossMwmIndexGraph.ForEachTransitSegmentId(segment.GetMwmId(), segment.GetFeatureId(),
+                                                [&](uint32_t transitSegmentId)
+   {

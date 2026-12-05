@@ -113,13 +113,33 @@ speech() {
 
 compile_check() {
     build "$HERE/cpp" compile-check.pro && echo "  Harbour variant compiles (-Werror, main() included)" \
-      && build "$HERE/cpp" compile-check.pro "CONFIG+=chum" && echo "  Chum variant compiles"
+      && build "$HERE/cpp" compile-check.pro "CONFIG+=chum" && echo "  Chum variant compiles" || return 1
+    if [ -n "$COMAPS_DIR" ]; then
+        build "$HERE/cpp" compile-check.pro "CONFIG+=comaps" && echo "  CoMaps variant compiles and links"
+    else
+        echo "  SKIP  CoMaps variant (no COMAPS_DIR)"
+    fi
+}
+
+# The CoMaps engine on CoMaps' test map. Needs a host build of the core:
+# tools/comaps/build-host.sh, which sets COMAPS_DIR and SAILMAPS_TEST_MWM.
+comaps_engine() {
+    if [ -z "$COMAPS_DIR" ] || [ ! -f "$SAILMAPS_TEST_MWM" ]; then
+        echo "  SKIP  no COMAPS_DIR / SAILMAPS_TEST_MWM (see test/comaps/comaps.pro)"
+        return 0
+    fi
+    build "$HERE/comaps" comaps.pro && "$HERE/comaps/.build/tst_comaps" 2>&1 \
+      | grep -E '^(PASS|FAIL|XFAIL|SKIP|Totals)|Loc:'
+    "$HERE/comaps/.build/tst_comaps" >/dev/null 2>&1
 }
 
 group "qmllint"                       lint_all
 group "Harbour gate (source tree)"    harbour
 group "C++ layer compiles"            compile_check
 group "Speech engines (Chum)"         speech
+group "Map downloader (CoMaps maps)" build "$HERE/mapdownloader" mapdownloader.pro
+group "Map downloader run"            "$HERE/mapdownloader/.build/tst_mapdownloader"
+group "CoMaps engine"                 comaps_engine
 group "Silica stub plugin"            build "$HERE/silica-stub/plugin" plugin.pro
 group "Geo / Polyline / Navigator"    "$QML_BIN" -platform offscreen "$HERE/qml/tst_geo.qml"
 group "Provider conformance"          "$QML_BIN" -platform offscreen "$HERE/qml/tst_providers.qml"

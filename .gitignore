@@ -23,3 +23,6 @@ test/**/.build/
 *.so
 test/silica-stub/Sailfish/Silica/libsilicastub.so
 test/.silica-hybrid/
+
+# Prebuilt CoMaps core (tools/comaps/), linked with CONFIG+=comaps
+harbour-sailmaps/comaps-prebuilt/

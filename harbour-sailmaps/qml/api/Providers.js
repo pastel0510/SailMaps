@@ -5,6 +5,7 @@
 .import "Valhalla.js" as Valhalla
 .import "Osrm.js" as Osrm
 .import "OsmScout.js" as OsmScout
+.import "CoMaps.js" as CoMaps
 
 /*
  * Provider registry: which services exist, their default endpoints, and the
@@ -44,6 +45,16 @@ var GEOCODERS = {
         autocomplete: true,
         reverse: false,      // the server has no reverse geocoding endpoint
         local: true
+    },
+    comaps: {
+        // CoMaps' own search engine inside the app, on maps downloaded in
+        // Offline maps. Only in builds made with CONFIG+=comaps.
+        module: CoMaps, name: "Offline maps (CoMaps)",
+        baseUrl: "",
+        autocomplete: true,
+        reverse: false,
+        local: true,
+        requires: "comaps"
     }
 }
 
@@ -66,20 +77,46 @@ var ROUTERS = {
         getJson: true,
         profiles: ["car", "bicycle", "foot"],
         local: true
+    },
+    comaps: {
+        // CoMaps' router inside the app (see GEOCODERS.comaps).
+        module: CoMaps, name: "Offline maps (CoMaps)",
+        baseUrl: "",
+        profiles: ["car", "bicycle", "foot"],
+        local: true,
+        requires: "comaps"
     }
 }
 
 var DEFAULT_GEOCODER = "photon"
 var DEFAULT_ROUTER = "valhalla"
 
-/* Config for a provider: the registry default, with a user URL override. */
-function config(registry, id, overrideUrl) {
+/* Config for a provider: the registry default, with a user URL override.
+ * `extra` is merged in (Backend passes the CoMaps engine as cfg.engine). */
+function config(registry, id, overrideUrl, extra) {
     var e = registry[id]
     if (!e) return null
     var cfg = {}
     for (var k in e) if (k !== "module") cfg[k] = e[k]
     if (overrideUrl) cfg.baseUrl = overrideUrl
+    if (extra) for (var x in extra) cfg[x] = extra[x]
     return cfg
+}
+
+/* Whether this build has what a provider `requires` (caps: ["comaps"]). */
+function available(registry, id, caps) {
+    var e = registry[id]
+    return !!e && (!e.requires || (caps || []).indexOf(e.requires) !== -1)
+}
+
+/* The ids to offer in Settings. */
+function ids(registry, caps) {
+    return Object.keys(registry).filter(function (id) { return available(registry, id, caps) })
+}
+
+/* The id to use: the chosen one, or the default when this build lacks it. */
+function effective(registry, id, caps, fallback) {
+    return available(registry, id, caps) ? id : fallback
 }
 
 function geocoder(id) { return (GEOCODERS[id] || GEOCODERS[DEFAULT_GEOCODER]).module }

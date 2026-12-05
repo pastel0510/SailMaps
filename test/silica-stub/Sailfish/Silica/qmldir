@@ -38,6 +38,7 @@ ListItem 1.0 ListItem.qml
 MenuItem 1.0 MenuItem.qml
 Page 1.0 Page.qml
 PageHeader 1.0 PageHeader.qml
+ProgressBar 1.0 ProgressBar.qml
 PasswordField 1.0 PasswordField.qml
 PullDownMenu 1.0 PullDownMenu.qml
 PushUpMenu 1.0 PushUpMenu.qml

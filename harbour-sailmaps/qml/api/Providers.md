@@ -17,6 +17,9 @@ reverse(cfg, lat, lon, opts, onOk, onErr) -> handle with cancel()
 ```
 
 * `cfg`: `{ baseUrl }` (from `Providers.js`, overridable in Settings).
+  Backend also puts the CoMaps engine in `cfg.engine` (null in builds
+  without it); only `CoMaps.js` uses it. An entry with `requires: "comaps"`
+  is offered only when the build has the engine (`Providers.ids()`).
 * `opts`: `{ near: {lat, lon}, limit, lang }`. `near` biases results to the
   map centre; it never filters.
 * `onOk(places)` — `search` gives an array, `reverse` one place or `null`.

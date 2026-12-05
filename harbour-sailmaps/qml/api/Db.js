@@ -22,6 +22,7 @@ var DEFAULTS = {
     geocoderUrl: "",
     router: "valhalla",
     routerUrl: "",
+    mapServer: "",          // CoMaps map downloads; "" = CoMaps' own mirrors
     profile: "car",
     units: "metric",
     voice: true,

@@ -20,6 +20,13 @@
 #include "speech.h"
 
 #include <QFile>
+#include <QLocale>
+#include <QStandardPaths>
+
+#ifdef SAILMAPS_COMAPS
+#include "comaps/comapsengine.h"
+#include "comaps/mapdownloader.h"
+#endif
 
 int main(int argc, char *argv[])
 {
@@ -65,6 +72,25 @@ int main(int argc, char *argv[])
     // Harbour: MapboxMap is not on the QML allowlist and qml/chum/ is not
     // packaged.
     ctx->setContextProperty(QStringLiteral("vectorMapsAvailable"), false);
+#endif
+
+#ifdef SAILMAPS_COMAPS
+    // CoMaps' offline routing and search (CONFIG+=comaps). Its read-only
+    // data is installed with the app; maps and its settings live in the
+    // app's own Sailjail-writable directories.
+    QString comapsData = QString::fromLocal8Bit(qgetenv("SAILMAPS_COMAPS_DATA"));
+    if (comapsData.isEmpty()) comapsData = SailfishApp::pathTo(QStringLiteral("comaps")).toLocalFile();
+    const QString mapsDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/maps");
+    CoMapsEngine *comaps = new CoMapsEngine(
+        comapsData, mapsDir, QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation), app.data());
+    MapDownloader *downloader = new MapDownloader(comapsData, mapsDir, QLocale().name().left(2),
+                                                  QByteArrayLiteral(SAILMAPS_USER_AGENT), app.data());
+    QObject::connect(downloader, &MapDownloader::mapsChanged, comaps, &CoMapsEngine::reloadMaps);
+    ctx->setContextProperty(QStringLiteral("comapsEngine"), comaps);
+    ctx->setContextProperty(QStringLiteral("mapDownloader"), downloader);
+#else
+    ctx->setContextProperty(QStringLiteral("comapsEngine"), static_cast<QObject *>(nullptr));
+    ctx->setContextProperty(QStringLiteral("mapDownloader"), static_cast<QObject *>(nullptr));
 #endif
 
     view->setSource(SailfishApp::pathToMainQml());

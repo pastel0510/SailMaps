@@ -1,0 +1,81 @@
+diff --git a/3party/CMakeLists.txt b/3party/CMakeLists.txt
+index 2146a5f..3259d78 100644
+--- a/3party/CMakeLists.txt
++++ b/3party/CMakeLists.txt
+@@ -44,7 +44,7 @@ if (NOT WITH_SYSTEM_PROVIDED_3PARTY)
+   # Add protobuf library.
+   add_subdirectory(protobuf)
+ 
+-  if (NOT PLATFORM_LINUX)
++  if (NOT PLATFORM_LINUX OR SAILFISH)
+     add_subdirectory(freetype)
+     add_subdirectory(icu)
+     add_subdirectory(harfbuzz)
+@@ -67,7 +67,7 @@ add_subdirectory(monocypher)
+ 
+ add_subdirectory(vulkan_wrapper)
+ 
+-if (PLATFORM_DESKTOP)
++if (PLATFORM_DESKTOP AND NOT SAILFISH)
+   add_subdirectory(libtess2)
+ 
+   set(GLFW_BUILD_DOCS OFF CACHE BOOL "")
+diff --git a/3party/vulkan_wrapper/CMakeLists.txt b/3party/vulkan_wrapper/CMakeLists.txt
+index 6638f31..8f58d7b 100644
+--- a/3party/vulkan_wrapper/CMakeLists.txt
++++ b/3party/vulkan_wrapper/CMakeLists.txt
+@@ -17,7 +17,7 @@ endif()
+ 
+ target_include_directories(${PROJECT_NAME} PUBLIC .)
+ 
+-if (PLATFORM_LINUX)
++if (PLATFORM_LINUX AND NOT SAILFISH)  # no X11 headers on Sailfish
+   target_compile_definitions(${PROJECT_NAME} PRIVATE VK_USE_PLATFORM_XLIB_KHR)
+ endif()
+ 
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index ed8f651..ed71f0c 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -109,7 +109,9 @@ elseif (${CMAKE_BUILD_TYPE} MATCHES "Rel")
+   add_definitions(-DRELEASE)
+   if (NOT MSVC)
+     add_compile_options(-O3)
+-    set (CMAKE_INTERPROCEDURAL_OPTIMIZATION True)
++    if (NOT SAILFISH)  # SFOS SDK sb2 targets have no gcc-ar / LTO plugin for ar
++      set (CMAKE_INTERPROCEDURAL_OPTIMIZATION True)
++    endif()
+   endif()
+ else()
+   message(FATAL_ERROR "Unknown build type: " ${CMAKE_BUILD_TYPE})
+@@ -173,7 +175,7 @@ if (USE_PCH)
+ endif()
+ 
+ # Should be on the root level, not in 3party, so tests can get these dependencies.
+-if (PLATFORM_LINUX)
++if (PLATFORM_LINUX AND NOT SAILFISH)
+   find_package(ICU COMPONENTS uc i18n data REQUIRED)
+   find_package(Freetype REQUIRED)
+   find_package(harfbuzz REQUIRED)
+@@ -269,7 +271,7 @@ endif()
+ 
+ add_subdirectory(libs)
+ 
+-if (PLATFORM_DESKTOP)
++if (PLATFORM_DESKTOP AND NOT SAILFISH)
+   add_subdirectory(dev_sandbox)
+   add_subdirectory(generator)
+   add_subdirectory(tools)
+diff --git a/libs/drape/CMakeLists.txt b/libs/drape/CMakeLists.txt
+index f52752a..d18d50b 100644
+--- a/libs/drape/CMakeLists.txt
++++ b/libs/drape/CMakeLists.txt
+@@ -203,7 +203,7 @@ target_link_libraries(${PROJECT_NAME}
+     expat::expat
+     $<$<BOOL:${PLATFORM_MAC}>:-framework\ OpenGL>
+     $<$<BOOL:${PLATFORM_MAC}>:-framework\ Metal>
+-    $<$<BOOL:${PLATFORM_LINUX}>:OpenGL::GL>
++    $<$<AND:$<BOOL:${PLATFORM_LINUX}>,$<NOT:$<BOOL:${SAILFISH}>>>:OpenGL::GL>
+     $<$<BOOL:${PLATFORM_WIN}>:OpenGL::GL>
+ )
+ 

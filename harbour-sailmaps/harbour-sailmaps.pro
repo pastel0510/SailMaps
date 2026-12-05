@@ -19,6 +19,12 @@ chum {
     QT += multimedia
 }
 
+# `CONFIG+=comaps` links CoMaps' routing and search core for offline maps
+# (src/comaps/, comaps.pri). Allowed in both the Harbour and Chum builds.
+comaps {
+    include(comaps.pri)
+}
+
 # No `CONFIG += link_pkgconfig` here: it breaks sailfishapp.prf's linking
 # (NzbSail docs/09, "What the first real SDK build found").
 
@@ -41,6 +47,7 @@ DISTFILES += \
     $$files(qml/*.qml, true) \
     $$files(qml/*.js, true) \
     qml/api/qmldir \
+    comaps.pri \
     qml/api/Providers.md
 
 SAILFISHAPP_ICONS = 86x86 108x108 128x128 172x172 256x256

@@ -12,6 +12,9 @@ namespace SailfishApp {
         return new QGuiApplication(argc, argv);
     }
     inline QQuickView *createView() { return new QQuickView; }
+    inline QUrl pathTo(const QString &filename) {
+        return QUrl::fromLocalFile(QStringLiteral("/usr/share/harbour-sailmaps/") + filename);
+    }
     inline QUrl pathToMainQml() {
         return QUrl(QStringLiteral("qrc:///qml/harbour-sailmaps.qml"));
     }

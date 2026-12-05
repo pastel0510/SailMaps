@@ -27,6 +27,7 @@ ATTESTED = {
     "icon-m-delete": "pure-maps, osmscout-sailfish",
     "icon-m-share": "pure-maps, osmscout-sailfish",
     "icon-cover-cancel": "pure-maps",
+    "icon-m-cloud-download": "osmscout-server (gui/qml/platform.silica/StylerPL.qml)",
 }
 
 ICON = re.compile(r"image://theme/(icon-[a-z0-9-]+)")

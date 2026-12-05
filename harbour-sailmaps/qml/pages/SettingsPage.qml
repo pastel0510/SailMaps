@@ -13,7 +13,6 @@ Page {
     allowedOrientations: Orientation.All
     readonly property var s: Backend.settings
 
-    function keys(o) { return Object.keys(o) }
 
     SilicaFlickable {
         anchors.fill: parent
@@ -56,7 +55,7 @@ Page {
             ComboBox {
                 id: geo
                 label: qsTr("Search service")
-                readonly property var ids: page.keys(Providers.GEOCODERS)
+                readonly property var ids: Providers.ids(Providers.GEOCODERS, Backend.caps)
                 currentIndex: Math.max(0, ids.indexOf(page.s.geocoder))
                 menu: ContextMenu {
                     Repeater { model: geo.ids; MenuItem { text: Providers.GEOCODERS[modelData].name } }
@@ -65,6 +64,7 @@ Page {
             }
             TextField {
                 width: parent.width
+                visible: page.s.geocoder !== "comaps"
                 label: qsTr("Server address (empty for the default)")
                 placeholderText: Providers.GEOCODERS[page.s.geocoder] ? Providers.GEOCODERS[page.s.geocoder].baseUrl : ""
                 text: page.s.geocoderUrl
@@ -76,7 +76,7 @@ Page {
             ComboBox {
                 id: rt
                 label: qsTr("Routing service")
-                readonly property var ids: page.keys(Providers.ROUTERS)
+                readonly property var ids: Providers.ids(Providers.ROUTERS, Backend.caps)
                 currentIndex: Math.max(0, ids.indexOf(page.s.router))
                 menu: ContextMenu {
                     Repeater { model: rt.ids; MenuItem { text: Providers.ROUTERS[modelData].name } }
@@ -84,10 +84,13 @@ Page {
                 onCurrentIndexChanged: if (ids[currentIndex] !== page.s.router) Backend.setSetting("router", ids[currentIndex])
                 description: page.s.router === "osrm"
                              ? qsTr("OSRM gives no spoken instructions in your language; Valhalla does")
-                             : ""
+                             : page.s.router === "comaps"
+                               ? qsTr("Uses the maps downloaded in Offline maps; avoid options are not used yet")
+                               : ""
             }
             TextField {
                 width: parent.width
+                visible: page.s.router !== "comaps"
                 label: qsTr("Server address (empty for the default)")
                 placeholderText: Providers.ROUTERS[page.s.router] ? Providers.ROUTERS[page.s.router].baseUrl : ""
                 text: page.s.routerUrl
@@ -108,6 +111,17 @@ Page {
                 text: qsTr("Avoid ferries")
                 checked: page.s.avoidFerries
                 onCheckedChanged: if (checked !== page.s.avoidFerries) Backend.setSetting("avoidFerries", checked)
+            }
+
+            SectionHeader { text: qsTr("Offline maps"); visible: !!Backend.comaps }
+            TextField {
+                width: parent.width
+                visible: !!Backend.comaps
+                label: qsTr("Map download server (empty for CoMaps' servers)")
+                placeholderText: "https://…/"
+                text: page.s.mapServer
+                inputMethodHints: Qt.ImhUrlCharactersOnly | Qt.ImhNoAutoUppercase
+                onActiveFocusChanged: if (!activeFocus) Backend.setSetting("mapServer", text.trim())
             }
 
             SectionHeader { text: qsTr("Navigation") }

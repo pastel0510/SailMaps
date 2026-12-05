@@ -13,3 +13,4 @@ chum: QT += multimedia
 INCLUDEPATH += stub ../../harbour-sailmaps/src
 SOURCES += $$files(../../harbour-sailmaps/src/*.cpp)
 HEADERS += $$files(../../harbour-sailmaps/src/*.h)
+comaps: include(../../harbour-sailmaps/comaps.pri)

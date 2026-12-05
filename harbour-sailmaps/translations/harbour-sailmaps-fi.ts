@@ -4,27 +4,32 @@
 <context>
     <name>AboutPage</name>
     <message>
-        <location filename="../qml/pages/AboutPage.qml" line="14" />
+        <location filename="../qml/pages/AboutPage.qml" line="15" />
         <source>About SailMaps</source>
         <translation>Tietoja SailMapsista</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AboutPage.qml" line="22" />
+        <location filename="../qml/pages/AboutPage.qml" line="23" />
         <source>Version %1</source>
         <translation>Versio %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AboutPage.qml" line="23" />
+        <location filename="../qml/pages/AboutPage.qml" line="25" />
+        <source>A native Sailfish OS map and navigation app in the spirit of CoMaps. Offline search and routing use the CoMaps core (Apache License 2.0), © CoMaps contributors and Organic Maps contributors; its maps come from the CoMaps project's servers.</source>
+        <translation>Sailfish OS:n oma kartta- ja navigointisovellus CoMapsin hengessä. Haku ja reititys ilman verkkoa käyttävät CoMapsin ydintä (Apache License 2.0), © CoMapsin ja Organic Mapsin tekijät; sen kartat tulevat CoMaps-projektin palvelimilta.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AboutPage.qml" line="29" />
         <source>A native Sailfish OS map and navigation app in the spirit of CoMaps. It is an independent implementation, not a port, and shares no code with CoMaps.</source>
         <translation>Sailfish OS:n oma kartta- ja navigointisovellus CoMapsin hengessä. Se on itsenäinen toteutus, ei käännös, eikä se jaa koodia CoMapsin kanssa.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AboutPage.qml" line="26" />
+        <location filename="../qml/pages/AboutPage.qml" line="32" />
         <source>Map data © OpenStreetMap contributors, available under the Open Database Licence.</source>
         <translation>Karttatiedot © OpenStreetMapin tekijät, saatavilla Open Database Licence -lisenssillä.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AboutPage.qml" line="28" />
+        <location filename="../qml/pages/AboutPage.qml" line="34" />
         <source>Search by Photon (komoot) or Nominatim; routes by Valhalla or OSRM, on servers run by FOSSGIS and the OSM community, free and without guarantees. Offline maps, search and routing through OSM Scout Server.</source>
         <translation>Haku: Photon (komoot) tai Nominatim; reitit: Valhalla tai OSRM, FOSSGISin ja OSM-yhteisön palvelimilla, maksutta ja ilman takuita. Kartat, haku ja reititys ilman verkkoa OSM Scout Serverin kautta.</translation>
     </message>
@@ -32,32 +37,32 @@
 <context>
     <name>Backend</name>
     <message>
-        <location filename="../qml/api/Backend.qml" line="94" />
+        <location filename="../qml/api/Backend.qml" line="103" />
         <source>Coordinates</source>
         <translation>Koordinaatit</translation>
     </message>
     <message>
-        <location filename="../qml/api/Backend.qml" line="124" />
+        <location filename="../qml/api/Backend.qml" line="133" />
         <source>Waiting for position</source>
         <translation>Odotetaan sijaintia</translation>
     </message>
     <message>
-        <location filename="../qml/api/Backend.qml" line="141" />
+        <location filename="../qml/api/Backend.qml" line="150" />
         <source>The router returned an unusable route</source>
         <translation>Reitityspalvelu palautti käyttökelvottoman reitin</translation>
     </message>
     <message>
-        <location filename="../qml/api/Backend.qml" line="153" />
+        <location filename="../qml/api/Backend.qml" line="162" />
         <source>Routing failed</source>
         <translation>Reititys epäonnistui</translation>
     </message>
     <message>
-        <location filename="../qml/api/Backend.qml" line="221" />
+        <location filename="../qml/api/Backend.qml" line="230" />
         <source>Recalculating route</source>
         <translation>Lasketaan reitti uudelleen</translation>
     </message>
     <message>
-        <location filename="../qml/api/Backend.qml" line="224" />
+        <location filename="../qml/api/Backend.qml" line="233" />
         <source>You have arrived at your destination</source>
         <translation>Olet perillä</translation>
     </message>
@@ -121,6 +126,14 @@
         <location filename="../qml/pages/BookmarksPage.qml" line="83" />
         <source>Long-press the map or open a search result, then Save</source>
         <translation>Paina karttaa pitkään tai avaa hakutulos ja valitse Tallenna</translation>
+    </message>
+</context>
+<context>
+    <name>CoMaps</name>
+    <message>
+        <location filename="../qml/api/CoMaps.js" line="19" />
+        <source>Offline maps are not part of this build</source>
+        <translation>Tässä versiossa ei ole verkottomia karttoja</translation>
     </message>
 </context>
 <context>
@@ -316,6 +329,78 @@
     </message>
 </context>
 <context>
+    <name>MapCataloguePage</name>
+    <message>
+        <location filename="../qml/pages/MapCataloguePage.qml" line="50" />
+        <source>Download maps</source>
+        <translation>Lataa karttoja</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MapCataloguePage.qml" line="51" />
+        <source>Maps of %1 from CoMaps</source>
+        <translation>CoMapsin kartat %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MapCataloguePage.qml" line="55" />
+        <source>Country or region</source>
+        <translation>Maa tai alue</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MapCataloguePage.qml" line="84" />
+        <source>starting</source>
+        <translation>aloitetaan</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MapCataloguePage.qml" line="85" />
+        <source>waiting</source>
+        <translation>jonossa</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MapCataloguePage.qml" line="86" />
+        <source>update</source>
+        <translation>päivitä</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MapCataloguePage.qml" line="86" />
+        <source>installed</source>
+        <translation>asennettu</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MapCataloguePage.qml" line="87" />
+        <source>%1 MB</source>
+        <translation>%1 Mt</translation>
+    </message>
+</context>
+<context>
+    <name>MapDownloader</name>
+    <message>
+        <location filename="../src/comaps/mapdownloader.cpp" line="174" />
+        <location filename="../src/comaps/mapdownloader.cpp" line="243" />
+        <source>Cannot write %1</source>
+        <translation>Ei voi kirjoittaa: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/comaps/mapdownloader.cpp" line="202" />
+        <source>Not enough space for the map</source>
+        <translation>Kartalle ei ole tarpeeksi tilaa</translation>
+    </message>
+    <message>
+        <location filename="../src/comaps/mapdownloader.cpp" line="229" />
+        <source>The map server does not have this map</source>
+        <translation>Karttapalvelimella ei ole tätä karttaa</translation>
+    </message>
+    <message>
+        <location filename="../src/comaps/mapdownloader.cpp" line="230" />
+        <source>The map server answered %1</source>
+        <translation>Karttapalvelin vastasi %1</translation>
+    </message>
+    <message>
+        <location filename="../src/comaps/mapdownloader.cpp" line="237" />
+        <source>The downloaded map is damaged</source>
+        <translation>Ladattu kartta on vioittunut</translation>
+    </message>
+</context>
+<context>
     <name>MapPage</name>
     <message>
         <location filename="../qml/pages/MapPage.qml" line="310" />
@@ -326,17 +411,22 @@
 <context>
     <name>MenuPage</name>
     <message>
-        <location filename="../qml/pages/MenuPage.qml" line="11" />
+        <location filename="../qml/pages/MenuPage.qml" line="12" />
         <source>Bookmarks</source>
         <translation>Kirjanmerkit</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MenuPage.qml" line="12" />
+        <location filename="../qml/pages/MenuPage.qml" line="14" />
+        <source>Offline maps</source>
+        <translation>Verkottomat kartat</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MenuPage.qml" line="16" />
         <source>Settings</source>
         <translation>Asetukset</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MenuPage.qml" line="13" />
+        <location filename="../qml/pages/MenuPage.qml" line="17" />
         <source>About</source>
         <translation>Tietoja</translation>
     </message>
@@ -368,6 +458,85 @@
         <location filename="../qml/js/Navigator.js" line="211" />
         <source>In %1, %2</source>
         <translation>%1 päästä %2</translation>
+    </message>
+</context>
+<context>
+    <name>OfflineMapsPage</name>
+    <message>
+        <location filename="../qml/pages/OfflineMapsPage.qml" line="19" />
+        <source>%1 MB</source>
+        <translation>%1 Mt</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/OfflineMapsPage.qml" line="28" />
+        <source>Download maps</source>
+        <translation>Lataa karttoja</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/OfflineMapsPage.qml" line="35" />
+        <source>Offline maps</source>
+        <translation>Verkottomat kartat</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/OfflineMapsPage.qml" line="44" />
+        <source>The offline engine did not start: %1</source>
+        <translation>Verkoton hakukone ei käynnistynyt: %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/OfflineMapsPage.qml" line="58" />
+        <source>Downloading %1</source>
+        <translation>Ladataan %1</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/OfflineMapsPage.qml" line="59" />
+        <source>%n more waiting</source>
+        <translation>
+            <numerusform>%n odottaa lisää</numerusform><numerusform>%n odottaa lisää</numerusform></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/OfflineMapsPage.qml" line="69" />
+        <source>Use for search and routes</source>
+        <translation>Käytä hakuun ja reitteihin</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/OfflineMapsPage.qml" line="80" />
+        <source>No offline maps</source>
+        <translation>Ei verkottomia karttoja</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/OfflineMapsPage.qml" line="81" />
+        <source>Pull down to download maps. Search and routes then work without a network.</source>
+        <translation>Vedä alas ladataksesi karttoja. Haku ja reitit toimivat sitten ilman verkkoa.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/OfflineMapsPage.qml" line="91" />
+        <source>Update</source>
+        <translation>Päivitä</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/OfflineMapsPage.qml" line="95" />
+        <source>Delete</source>
+        <translation>Poista</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/OfflineMapsPage.qml" line="96" />
+        <source>Deleting</source>
+        <translation>Poistetaan</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/OfflineMapsPage.qml" line="114" />
+        <source>update available</source>
+        <translation>päivitys saatavilla</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/OfflineMapsPage.qml" line="114" />
+        <source>version %1</source>
+        <translation>versio %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/OfflineMapsPage.qml" line="124" />
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
     </message>
 </context>
 <context>
@@ -541,53 +710,53 @@
 <context>
     <name>SettingsPage</name>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="26" />
+        <location filename="../qml/pages/SettingsPage.qml" line="25" />
         <source>Settings</source>
         <translation>Asetukset</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="28" />
+        <location filename="../qml/pages/SettingsPage.qml" line="27" />
         <source>Map</source>
         <translation>Kartta</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="31" />
+        <location filename="../qml/pages/SettingsPage.qml" line="30" />
         <source>Map style</source>
         <translation>Karttatyyli</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="37" />
+        <location filename="../qml/pages/SettingsPage.qml" line="36" />
         <source>Custom</source>
         <translation>Oma</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="42" />
+        <location filename="../qml/pages/SettingsPage.qml" line="41" />
         <source>Needs OSM Scout Server running, with maps downloaded in it</source>
         <translation>Vaatii käynnissä olevan OSM Scout Serverin, johon on ladattu karttoja</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="43" />
+        <location filename="../qml/pages/SettingsPage.qml" line="42" />
         <source>Online. Tiles you have seen stay cached for offline use</source>
         <translation>Verkossa. Nähdyt karttaruudut säilyvät välimuistissa käytettäviksi ilman verkkoa</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="48" />
+        <location filename="../qml/pages/SettingsPage.qml" line="47" />
         <source>Tile URL with {z}, {x}, {y}</source>
         <translation>Karttaruutujen URL, jossa {z}, {x}, {y}</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="55" />
+        <location filename="../qml/pages/SettingsPage.qml" line="54" />
         <source>Search</source>
         <translation>Haku</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="58" />
+        <location filename="../qml/pages/SettingsPage.qml" line="57" />
         <source>Search service</source>
         <translation>Hakupalvelu</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="68" />
-        <location filename="../qml/pages/SettingsPage.qml" line="91" />
+        <location filename="../qml/pages/SettingsPage.qml" line="94" />
         <source>Server address (empty for the default)</source>
         <translation>Palvelimen osoite (tyhjä = oletus)</translation>
     </message>
@@ -607,72 +776,87 @@
         <translation>OSRM ei anna puheohjeita kielelläsi; Valhalla antaa</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="98" />
+        <location filename="../qml/pages/SettingsPage.qml" line="88" />
+        <source>Uses the maps downloaded in Offline maps; avoid options are not used yet</source>
+        <translation>Käyttää Verkottomat kartat -sivulla ladattuja karttoja; välttämisasetuksia ei vielä käytetä</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="101" />
         <source>Avoid tolls</source>
         <translation>Vältä tietulleja</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="103" />
+        <location filename="../qml/pages/SettingsPage.qml" line="106" />
         <source>Avoid motorways</source>
         <translation>Vältä moottoriteitä</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="108" />
+        <location filename="../qml/pages/SettingsPage.qml" line="111" />
         <source>Avoid ferries</source>
         <translation>Vältä lauttoja</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="113" />
+        <location filename="../qml/pages/SettingsPage.qml" line="116" />
+        <source>Offline maps</source>
+        <translation>Verkottomat kartat</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="120" />
+        <source>Map download server (empty for CoMaps' servers)</source>
+        <translation>Karttojen latauspalvelin (tyhjä: CoMapsin palvelimet)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="127" />
         <source>Navigation</source>
         <translation>Navigointi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="115" />
+        <location filename="../qml/pages/SettingsPage.qml" line="129" />
         <source>Units</source>
         <translation>Yksiköt</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="118" />
+        <location filename="../qml/pages/SettingsPage.qml" line="132" />
         <source>Metric</source>
         <translation>Metrijärjestelmä</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="119" />
+        <location filename="../qml/pages/SettingsPage.qml" line="133" />
         <source>Imperial</source>
         <translation>Brittiläinen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="127" />
+        <location filename="../qml/pages/SettingsPage.qml" line="141" />
         <source>Voice prompts</source>
         <translation>Puheohjeet</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="131" />
+        <location filename="../qml/pages/SettingsPage.qml" line="145" />
         <source>Spoken with %1</source>
         <translation>Puhemoottori: %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="132" />
+        <location filename="../qml/pages/SettingsPage.qml" line="146" />
         <source>Install espeak-ng from Chum to hear prompts</source>
         <translation>Asenna espeak-ng Chumista kuullaksesi ohjeet</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="133" />
+        <location filename="../qml/pages/SettingsPage.qml" line="147" />
         <source>Sailfish OS offers store apps no speech engine; prompts are shown on screen</source>
         <translation>Sailfish OS ei tarjoa kaupan sovelluksille puhemoottoria; ohjeet näytetään ruudulla</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="144" />
+        <location filename="../qml/pages/SettingsPage.qml" line="158" />
         <source>For natural voices install piper and put a Piper voice (.onnx and .onnx.json) for your language in %1</source>
         <translation>Luonnollisempaa puhetta varten asenna piper ja lisää kielesi Piper-ääni (.onnx ja .onnx.json) kansioon %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="148" />
+        <location filename="../qml/pages/SettingsPage.qml" line="162" />
         <source>Keep the screen on while navigating</source>
         <translation>Pidä näyttö päällä navigoinnin aikana</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="153" />
+        <location filename="../qml/pages/SettingsPage.qml" line="167" />
         <source>Turn the map with the direction of travel</source>
         <translation>Käännä karttaa kulkusuunnan mukaan</translation>
     </message>

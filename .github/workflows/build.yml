@@ -30,11 +30,12 @@ env:
 jobs:
   # The same ./test/run-tests.sh a developer runs: qmllint, Harbour gate, C++ compile,
   # Geo/Navigator, provider conformance against the mock server, MapView
-  # pixel render, Backend end to end and page instantiation. No SDK needed.
+  # pixel render, Backend end to end and page instantiation, plus the CoMaps
+  # engine on CoMaps' test map and on a current map. No SDK needed.
   test:
     name: Off-device tests
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -44,10 +45,38 @@ jobs:
         sudo apt-get install -y -qq --no-install-recommends \
           qtbase5-dev qtdeclarative5-dev qtdeclarative5-dev-tools qml \
           qml-module-qtquick2 qml-module-qtquick-window2 \
-          qml-module-qtquick-localstorage qml-module-qtpositioning dbus desktop-file-utils qttools5-dev-tools qtmultimedia5-dev >/dev/null
+          qml-module-qtquick-localstorage qml-module-qtpositioning dbus desktop-file-utils qttools5-dev-tools qtmultimedia5-dev \
+          cmake ninja-build libboost-dev python3-venv >/dev/null
+
+    # CoMaps' routing/search core for the desktop (tools/comaps/build-host.sh,
+    # about 5 minutes), cached until the pinned commit or the scripts change.
+    - name: CoMaps core (host), cached
+      id: comaps-host
+      uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+      with:
+        path: ~/comaps-host/prebuilt
+        key: comaps-host-${{ hashFiles('tools/comaps/**') }}
+
+    - name: Build the CoMaps core (host)
+      if: steps.comaps-host.outputs.cache-hit != 'true'
+      run: tools/comaps/build-host.sh "$HOME/comaps-host"
+
+    # A current map from CoMaps' servers, fetched as the app does, so the
+    # engine is tested on today's map format and not only on the 2021 test
+    # map. Third-party servers: if none answers, that test is skipped.
+    - name: A current CoMaps map (Andorra)
+      run: |
+        rc=0
+        tools/comaps/fetch-map.py "$HOME/comaps-host/prebuilt/data/countries.txt" Andorra "$RUNNER_TEMP/maps" || rc=$?
+        if [ $rc -eq 0 ]; then echo "SAILMAPS_REAL_MWM=$RUNNER_TEMP/maps/Andorra.mwm" >> "$GITHUB_ENV"
+        elif [ $rc -eq 2 ]; then echo "::warning::no CoMaps map server answered; the real-map test is skipped"
+        else exit $rc; fi
 
     - name: Run the suite
-      run: ./test/run-tests.sh
+      run: |
+        export COMAPS_DIR="$HOME/comaps-host/prebuilt"
+        export SAILMAPS_TEST_MWM="$COMAPS_DIR/test-maps/minsk-pass.mwm"
+        ./test/run-tests.sh
 
     # The Chum build's Piper engine against the real Piper CLI and a real
     # voice (run-tests.sh uses a fake piper). Small "low" voice: ~60 MB.
@@ -101,8 +130,55 @@ jobs:
         name: silica-screenshots
         path: shots
 
+  # CoMaps' routing/search core for each target, built in the SDK
+  # (tools/comaps/build-sfos.sh, about 20 minutes) and cached until the pinned
+  # CoMaps commit, the scripts or the SDK release change. The app links it
+  # with CONFIG+=comaps (the spec turns that on when it is present).
+  comaps-core:
+    name: CoMaps core ${{ matrix.arch }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [aarch64, armv7hl, i486]
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+    - name: Cached build
+      id: cache
+      uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+      with:
+        path: comaps-core-${{ matrix.arch }}.tar.gz
+        key: comaps-core-${{ matrix.arch }}-${{ env.RELEASE }}-${{ hashFiles('tools/comaps/**') }}
+
+    - name: Free disk space for the SDK image
+      if: steps.cache.outputs.cache-hit != 'true'
+      run: |
+        sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup \
+          /opt/hostedtoolcache/CodeQL /usr/share/swift
+        docker image prune --all --force > /dev/null
+
+    - name: Build the CoMaps core
+      if: steps.cache.outputs.cache-hit != 'true'
+      run: |
+        sudo apt-get update -qq
+        sudo apt-get install -y -qq --no-install-recommends libboost-dev mesa-common-dev libegl-dev libgl-dev python3-venv >/dev/null
+        mkdir -p "$RUNNER_TEMP/comaps"
+        tools/comaps/fetch.sh "$RUNNER_TEMP/comaps"
+        RELEASE=$RELEASE tools/comaps/build-sfos.sh "$RUNNER_TEMP/comaps" ${{ matrix.arch }} \
+          "coderus/sailfishos-platform-sdk:$RELEASE@$SDK_DIGEST"
+        tar czf comaps-core-${{ matrix.arch }}.tar.gz -C "$RUNNER_TEMP/comaps/prebuilt-${{ matrix.arch }}" .
+
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: comaps-core-${{ matrix.arch }}
+        path: comaps-core-${{ matrix.arch }}.tar.gz
+        retention-days: 7
+
   build:
     name: Build ${{ matrix.arch }}
+    needs: comaps-core
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -129,6 +205,18 @@ jobs:
     # password under CI, so let mersdk write the results directly.
     - name: prepare
       run: mkdir RPMS && chmod 0777 RPMS
+
+    # The CoMaps core for this target, unpacked where the spec looks for it.
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: comaps-core-${{ matrix.arch }}
+        path: comaps-core
+
+    - name: Unpack the CoMaps core
+      run: |
+        mkdir harbour-sailmaps/comaps-prebuilt
+        tar xzf comaps-core/comaps-core-${{ matrix.arch }}.tar.gz -C harbour-sailmaps/comaps-prebuilt
+        cat harbour-sailmaps/comaps-prebuilt/VERSION
 
     # This is the only build against Sailfish's own Qt 5.6 and compiler; the
     # off-device suite uses desktop Qt 5.15, which hides missing includes.

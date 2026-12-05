@@ -9,8 +9,10 @@ OpenStreetMap data.
 - Turn-by-turn guidance: maneuver banner, distance and arrival time,
   automatic rerouting, heading-up map, screen kept on while navigating
 - Bookmarks and recent places; opens `geo:` links
-- Offline: install [OSM Scout Server](https://openrepos.net/content/rinigus/osm-scout-server)
-  and pick it in Settings for tiles, search and routing
+- Offline search and routing inside the app with CoMaps' own engine and
+  maps (Menu → Offline maps), in builds made with the CoMaps core
+- Or offline through [OSM Scout Server](https://openrepos.net/content/rinigus/osm-scout-server),
+  picked in Settings for tiles, search and routing
 - SailfishOS:Chum build extras: vector maps (MapLibre, when the
   `mapboxgl-qml` plugin is installed) and voice prompts (Piper neural voices,
   or espeak-ng); the Harbour build shows prompts on screen
@@ -26,7 +28,8 @@ No account, no tracking. Requests go only to the services chosen in Settings.
   [CoMaps research](docs/01-research-comaps.md),
   [architecture and roadmap](docs/02-architecture.md),
   [CoMaps core build spike](docs/03-comaps-core-spike.md),
-  [vector maps](docs/04-vector-maps.md)
+  [vector maps](docs/04-vector-maps.md),
+  [offline maps with the CoMaps core](docs/05-comaps-offline.md)
 
 ## Building
 
@@ -37,7 +40,11 @@ cd harbour-sailmaps
 mb2 -t SailfishOS-5.2.0.15-aarch64 build
 ```
 
-Add `CONFIG+=chum` to qmake for the Chum variant (vector maps, voice). CI
+Add `CONFIG+=chum` to qmake for the Chum variant (vector maps, voice).
+For offline maps, build CoMaps' core first and put it in
+`harbour-sailmaps/comaps-prebuilt` (`tools/comaps/`, see
+[docs/05-comaps-offline.md](docs/05-comaps-offline.md)); the spec then links
+it in. CI
 (`.github/workflows/build.yml`) builds aarch64, armv7hl and i486 RPMs, runs
 the tests and Jolla's Harbour validator, runs the app with the real Silica
 in the SDK and screenshots it (`test/silica-run/`), and publishes a release on tags.

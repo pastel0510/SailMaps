@@ -13,6 +13,8 @@ import "../../harbour-sailmaps/qml/api/Http.js" as Http
 import "../../harbour-sailmaps/qml/api/Providers.js" as Providers
 import "../../harbour-sailmaps/qml/js/Geo.js" as Geo
 import "../../harbour-sailmaps/qml/js/Navigator.js" as Navigator
+import "../../harbour-sailmaps/qml/api/CoMaps.js" as CoMaps
+import "../comaps/fixture-route-car.js" as Fixture
 
 Item {
     id: root
@@ -21,6 +23,10 @@ Item {
     property int failed: 0
     property var steps: []
     property int stepIndex: -1
+
+    // The CoMaps module talks to the C++ engine; this stands in for it.
+    FakeCoMaps { id: fakeComaps; base: root.base }
+    readonly property var extra: ({ engine: fakeComaps })
 
     function ok(name, cond, detail) {
         if (cond) { passed++; console.log("  PASS  " + name) }
@@ -99,7 +105,7 @@ Item {
 
         console.log("== geocoder conformance ==")
         Object.keys(Providers.GEOCODERS).forEach(function (id) {
-            var cfg = Providers.config(Providers.GEOCODERS, id, base + "/" + id)
+            var cfg = Providers.config(Providers.GEOCODERS, id, base + "/" + id, extra)
             var mod = Providers.geocoder(id)
             steps.push(function () {
                 mod.search(cfg, "helsinki", { near: near, limit: 5, lang: "fi" }, function (places) {
@@ -191,7 +197,7 @@ Item {
 
         console.log("== router conformance ==")
         Object.keys(Providers.ROUTERS).forEach(function (id) {
-            var cfg = Providers.config(Providers.ROUTERS, id, base + "/" + id)
+            var cfg = Providers.config(Providers.ROUTERS, id, base + "/" + id, extra)
             if (id === "osrm") cfg.paths = { car: "/routed-car", bicycle: "/routed-bike", foot: "/routed-foot" }
             var mod = Providers.router(id)
             steps.push(function () {
@@ -205,7 +211,7 @@ Item {
                     ok(id + " impossible route fails", false); next()
                 }, function (e) {
                     ok(id + " error carries the router's message",
-                       /No path|Impossible route/.test(e.message), e.message)
+                       /No path|Impossible route|No route found/.test(e.message), e.message)
                     next()
                 })
             })
@@ -270,6 +276,61 @@ Item {
                     next()
                 })
             }, function (e) { ok("osmscout route", false, JSON.stringify(e)); next() })
+        })
+        console.log("== CoMaps module ==")
+        steps.push(function () {
+            // The real engine's route (test/comaps/), through the module.
+            var r = CoMaps.normaliseRoute(JSON.parse(JSON.stringify(Fixture.ROUTE)), "car")
+            eq("comaps: real route satisfies the contract", Providers.finishRoute(r), "")
+            ok("comaps: real route length", Math.abs(r.length - 4544) < 5, r.length)
+            eq("comaps: depart gets a sentence", r.maneuvers[0].instruction, "Head out")
+            ok("comaps: CoMaps' own sentences kept", /^Turn left onto /.test(r.maneuvers[1].instruction),
+               r.maneuvers[1].instruction)
+            var sum = 0
+            r.maneuvers.forEach(function (m) { sum += m.length })
+            ok("comaps: maneuver lengths add up to the route", Math.abs(sum - r.length) < 5, sum)
+            var dsum = 0
+            r.maneuvers.forEach(function (m) { dsum += m.duration })
+            ok("comaps: maneuver durations add up", Math.abs(dsum - r.duration) < 2, dsum)
+            var nav = Navigator.create(r, { profile: "car" })
+            var m1 = r.maneuvers[1]
+            var p = Geo.pointAlong(r.points, r.cum, m1.along - 15)
+            var u = Navigator.update(nav, { lat: p.lat, lon: p.lon, speed: 10, accuracy: 5 })
+            ok("comaps: real route is navigable", u.events.length === 1 && u.events[0].index === 1,
+               JSON.stringify(u.events.map(function (e) { return e.kind + e.stage + e.index })))
+            next()
+        })
+        steps.push(function () {
+            var cfg = Providers.config(Providers.ROUTERS, "comaps", "", extra)
+            CoMaps.route(cfg, [{ lat: 60.16, lon: 24.93, heading: 87 }, end], { profile: "foot", lang: "fi-FI" }, function (r) {
+                var o = fakeComaps.lastOpts
+                eq("comaps: language as CoMaps names it", o.opts.lang, "fi")
+                eq("comaps: profile passed", o.opts.profile, "foot")
+                eq("comaps: heading passed", o.waypoints[0].heading, 87)
+                ok("comaps: no heading key on the destination", o.waypoints[1].heading === undefined)
+                next()
+            }, function (e) { ok("comaps route options", false, JSON.stringify(e)); next() })
+        })
+        steps.push(function () {
+            var cfg = Providers.config(Providers.ROUTERS, "comaps", "", extra)
+            var fired = false
+            var h = CoMaps.route(cfg, [start, end], { profile: "car" }, function () { fired = true },
+                                 function () { fired = true })
+            h.cancel()
+            makeTimer(300, function () { ok("comaps: cancelled route calls neither callback", !fired); next() })
+        })
+        steps.push(function () {
+            var cfg = Providers.config(Providers.ROUTERS, "comaps", "", { engine: null })
+            CoMaps.route(cfg, [start, end], {}, function () { ok("comaps without engine fails", false); next() },
+                         function (e) { ok("comaps without engine fails with a message", e.message.length > 0, e.message); next() })
+        })
+        steps.push(function () {
+            eq("registry: comaps hidden without the engine",
+               Providers.ids(Providers.ROUTERS, []).indexOf("comaps"), -1)
+            ok("registry: comaps offered with it", Providers.ids(Providers.ROUTERS, ["comaps"]).indexOf("comaps") !== -1)
+            eq("registry: a saved comaps choice falls back", Providers.effective(Providers.ROUTERS, "comaps", [], "valhalla"), "valhalla")
+            eq("registry: comaps is local", Providers.isLocal(Providers.ROUTERS, "comaps"), true)
+            next()
         })
         steps.push(function () {
             var h = Http.request({ base: base, path: "/slow", timeout: 300 }, function () {

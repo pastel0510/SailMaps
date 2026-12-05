@@ -122,6 +122,88 @@ Q_SIGNALS:
     void raiseRequested();
 };
 
+// CoMapsEngine and MapDownloader (src/comaps/), with their properties and
+// methods, so the CONFIG+=comaps pages load with something in them.
+class FakeCoMapsEngine : public QObject
+{
+    Q_OBJECT
+    Q_PROPERTY(bool ready READ ready NOTIFY readyChanged)
+    Q_PROPERTY(QString error READ error NOTIFY readyChanged)
+    Q_PROPERTY(QVariantList maps READ maps NOTIFY mapsChanged)
+    Q_PROPERTY(QString mapsDir READ mapsDir CONSTANT)
+    Q_PROPERTY(QString dataDir READ mapsDir CONSTANT)
+public:
+    bool ready() const { return true; }
+    QString error() const { return QString(); }
+    QString mapsDir() const { return QStringLiteral("/tmp"); }
+    QVariantList maps() const
+    {
+        QVariantMap m;
+        m.insert(QStringLiteral("name"), QStringLiteral("Finland_Southern Finland_Helsinki"));
+        m.insert(QStringLiteral("version"), 250101);
+        m.insert(QStringLiteral("size"), 138719199);
+        return QVariantList() << m;
+    }
+    Q_INVOKABLE int route(const QVariantList &, const QVariantMap &) { return 1; }
+    Q_INVOKABLE int search(const QString &, const QVariantMap &) { return 1; }
+    Q_INVOKABLE void cancel(int) {}
+    Q_INVOKABLE void reloadMaps() {}
+Q_SIGNALS:
+    void readyChanged();
+    void mapsChanged();
+    void routeFinished(int id, const QVariant &route);
+    void searchFinished(int id, const QVariant &places);
+    void failed(int id, const QString &message);
+};
+
+class FakeMapDownloader : public QObject
+{
+    Q_OBJECT
+    Q_PROPERTY(QVariantList catalogue READ catalogue CONSTANT)
+    Q_PROPERTY(QString mapSeries READ mapSeries CONSTANT)
+    Q_PROPERTY(qint64 dataVersion READ dataVersion CONSTANT)
+    Q_PROPERTY(QStringList servers MEMBER m_servers NOTIFY serversChanged)
+    Q_PROPERTY(QString current READ current NOTIFY stateChanged)
+    Q_PROPERTY(QStringList queue READ queue NOTIFY stateChanged)
+    Q_PROPERTY(qint64 received READ received NOTIFY progressChanged)
+    Q_PROPERTY(qint64 total READ total NOTIFY progressChanged)
+public:
+    QVariantList catalogue() const
+    {
+        QVariantList l;
+        const char *ids[] = { "Andorra", "Finland_Southern Finland_Helsinki", "Finland_Northern Finland" };
+        for (const char *id : ids) {
+            QVariantMap m;
+            m.insert(QStringLiteral("id"), QString::fromLatin1(id));
+            m.insert(QStringLiteral("name"), QString::fromLatin1(id));
+            m.insert(QStringLiteral("group"), QString::fromLatin1(id).section(QLatin1Char('_'), 0, 0));
+            m.insert(QStringLiteral("size"), 5304841);
+            l << m;
+        }
+        return l;
+    }
+    QString mapSeries() const { return QStringLiteral("2026.10.27"); }
+    qint64 dataVersion() const { return 261105; }
+    QString current() const { return QStringLiteral("Finland_Northern Finland"); }
+    QStringList queue() const { return QStringList() << QStringLiteral("Andorra"); }
+    qint64 received() const { return 1000000; }
+    qint64 total() const { return 5304841; }
+    Q_INVOKABLE QString urlFor(const QString &id, int = 0) const { return id; }
+    Q_INVOKABLE QString nameOf(const QString &id) const { return id; }
+    Q_INVOKABLE qint64 sizeOf(const QString &) const { return 5304841; }
+    Q_INVOKABLE void download(const QString &) {}
+    Q_INVOKABLE void cancel(const QString &) {}
+    Q_INVOKABLE bool remove(const QString &) { return true; }
+    QStringList m_servers;
+Q_SIGNALS:
+    void serversChanged();
+    void stateChanged();
+    void progressChanged();
+    void mapsChanged();
+    void finished(const QString &id);
+    void failed(const QString &id, const QString &message);
+};
+
 int main(int argc, char *argv[])
 {
     qputenv("QT_QPA_PLATFORM", "offscreen");
@@ -150,6 +232,10 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty(QStringLiteral("appVersion"), QStringLiteral("test"));
     engine.rootContext()->setContextProperty(QStringLiteral("chumBuild"), false);
     engine.rootContext()->setContextProperty(QStringLiteral("vectorMapsAvailable"), false);
+    FakeCoMapsEngine comaps;
+    FakeMapDownloader downloader;
+    engine.rootContext()->setContextProperty(QStringLiteral("comapsEngine"), &comaps);
+    engine.rootContext()->setContextProperty(QStringLiteral("mapDownloader"), &downloader);
 
     QStringList files;
     // chum/ too: its MapboxMap import resolves to the stub (silica-stub/).

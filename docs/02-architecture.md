@@ -22,12 +22,12 @@ is unverified. A port is a research project, not a first release. So:
   (`mapbox-gl-qml`, as Pure Maps does) behind the same `MapView` API; see
   `04-vector-maps.md`. Harbour would need the plugin bundled privately, as
   Pure Maps does.
-- **Phase 3 (spike done, see `03-comaps-core-spike.md`):** CoMaps'
-  `routing`, `search` and `storage` libraries build as static libraries with
-  the 5.2 SDK for aarch64 and armv7hl, needing only Harbour-allowed shared
-  libraries; a test CLI routes and searches on an MWM under the SDK's
-  emulation. Next: a C++ engine exposed to QML plus a `CoMaps.js` provider
-  (`local: true`), tested with a current country map on a device.
+- **Phase 3 (built, see `05-comaps-offline.md`):** CoMaps' own routing
+  and search engine inside the app, as the "Offline maps (CoMaps)" provider,
+  with an in-app downloader for CoMaps' maps. The static libraries build with
+  the 5.2 SDK for every target and need only Harbour-allowed shared libraries
+  (`03-comaps-core-spike.md`). Tested off device on CoMaps' test map and, in
+  CI, on a current map from CoMaps' servers; not yet on a phone.
 - **Voice:** none in the Harbour build (no TTS is reachable from the
   sandbox). Chum build (`CONFIG+=chum`): Piper neural voices when `piper`
   and a voice for the language are installed, else espeak-ng.
@@ -38,10 +38,11 @@ is unverified. A port is a research project, not a first release. So:
 pages/ components/ cover/          Silica UI; binds to Backend, never talks to the network
 api/Backend.qml (singleton)        settings, GPS, route, navigation session, speech
 api/Providers.js                   registry + normalised contract (api/Providers.md)
-api/{Photon,Nominatim,OsmScout,Valhalla,Osrm}.js   one module per service
+api/{Photon,Nominatim,OsmScout,Valhalla,Osrm,CoMaps}.js   one module per service
 api/Http.js                        XHR with timeout, cancel, error bodies
 js/{Geo,Polyline,Navigator,TileSources}.js          pure logic, no Qt types
 src/ (C++)                         main(), D-Bus activation, network factory, speech
+src/comaps/ (CONFIG+=comaps)       CoMaps engine (worker thread) and map downloader
 ```
 
 The rule borrowed from NzbSail: every service is translated into one shape at
@@ -83,6 +84,7 @@ All QML network access goes through one factory: an identifying User-Agent
 | Nominatim | search, reverse | ≤ 1 request/s, no autocomplete |
 | Valhalla / OSRM on FOSSGIS | routing | ≤ 1 request/s; reroutes are rate-limited |
 | OSM Scout Server (127.0.0.1:8553) | offline tiles, search, routing | local; bulk allowed |
+| CoMaps map mirrors | `.mwm` downloads for offline search and routing | one file per region, on request, checksummed; permission to be asked before a store release (`05-comaps-offline.md`) |
 
 Every URL can be replaced in Settings, so a self-hosted Valhalla or Photon
 works without code changes.
