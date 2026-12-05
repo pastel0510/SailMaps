@@ -82,11 +82,6 @@ jobs:
           /opt/hostedtoolcache/CodeQL /usr/share/swift
         docker image prune --all --force > /dev/null
 
-    - name: Install Weston
-      run: |
-        sudo apt-get update -qq
-        sudo apt-get install -y -qq --no-install-recommends weston >/dev/null
-
     - name: Tour
       env:
         SDK_IMAGE: coderus/sailfishos-platform-sdk:${{ env.RELEASE }}@${{ env.SDK_DIGEST }}
