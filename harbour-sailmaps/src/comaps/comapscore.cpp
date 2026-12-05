@@ -9,18 +9,22 @@
 #include "comapscore.h"
 
 /*
- * 64 zero bytes as the first thread-local data of the executable (this is
+ * 4 KiB of zeros as the first thread-local data of the executable (this is
  * the first object on the link line, comaps.pri). On the Jolla Phone the
- * Mali GPU driver, through libhybris, reads the word at TPIDR_EL0 + 0x10,
- * which with glibc on aarch64 is the start of the executable's TLS block,
- * and crashes when it is not 0 (as SuperTuxKart found:
- * github.com/JimKnopfIoT/supertuxkart-sailfishos). CoMaps is built without
- * protobuf's initialised thread-local cache (build-sfos.sh), so nothing
- * should be there anyway; this keeps it so, and build.yml checks it.
+ * Mali GPU driver runs through libhybris, whose linker places the TLS of
+ * every Android library it loads at TPIDR_EL0 + 0 onwards (tls_tp_base is
+ * 0 in hybris/common/q/linker.cpp), and patches bionic's slots to
+ * TPIDR_EL0 + 0x10..0x38. With glibc on aarch64 the executable's own TLS
+ * block starts at TPIDR_EL0 + 0x10, so those libraries share the start of
+ * it: anything not 0 there crashes the driver as soon as Qt creates the GL
+ * context (SuperTuxKart hit the same: github.com/JimKnopfIoT/
+ * supertuxkart-sailfishos). The guard gives them 4 KiB of zeros of their
+ * own. CoMaps is also built without protobuf's initialised thread-local
+ * cache (build-sfos.sh), and build.yml checks the first 4 KiB are zero.
  */
 asm(".section .tdata.0sailmaps_guard,\"awT\",%progbits\n"
     ".balign 16\n"
-    "sailmaps_tls_guard: .zero 64\n"
+    "sailmaps_tls_guard: .zero 4096\n"
     ".previous");
 
 #include "routing/checkpoints.hpp"

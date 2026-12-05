@@ -157,17 +157,21 @@ binary got through start-up in the SDK's emulation. Three things about how
 the CoMaps core is linked can do that, and all three are now prevented:
 
 - **Thread-local data at the start of the executable.** The Jolla Phone's
-  Mali GPU driver runs through libhybris, whose linker reads the word at
-  `TPIDR_EL0 + 0x10`. With glibc on aarch64, that is the first word of the
-  executable's own thread-local block. If it is not 0, the driver crashes
-  as soon as Qt creates the GL context (SuperTuxKart hit the same:
+  Mali GPU driver runs through libhybris. Its linker puts the thread-local
+  data of every Android library it loads at `TPIDR_EL0 + 0` onwards
+  (`tls_tp_base` is 0 in `hybris/common/q/linker.cpp`), and bionic's slots
+  at `TPIDR_EL0 + 0x10..0x38`. With glibc on aarch64, the executable's own
+  thread-local block starts at `TPIDR_EL0 + 0x10`, so those libraries share
+  its start. If it is not 0 there, the driver crashes as soon as Qt creates
+  the GL context (SuperTuxKart hit the same:
   github.com/JimKnopfIoT/supertuxkart-sailfishos). Protobuf's arena put
   `{-1, NULL}` there. Now:
   - CoMaps is built with `GOOGLE_PROTOBUF_NO_THREADLOCAL` (`build-sfos.sh`,
     `build-host.sh`, and `defines.txt` for the app's own compile);
-  - `comapscore.cpp`, the first object linked, puts 64 zero bytes first;
-  - `build.yml` fails a build whose binary starts its thread-local data
-    with anything but zeros.
+  - `comapscore.cpp`, the first object linked, puts 4 KiB of zeros first,
+    room for the Android libraries' own thread-local data;
+  - `build.yml` fails a build with anything but zeros in the first 4 KiB of
+    its thread-local data.
 - **CoMaps' renderer.** A drape object that happened to contain a copy of a
   standard-library function made the linker take in the whole renderer:
   OpenGL ES, Vulkan, FreeType, HarfBuzz and their static initialisers.
