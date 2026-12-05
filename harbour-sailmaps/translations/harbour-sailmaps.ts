@@ -124,6 +124,29 @@
     </message>
 </context>
 <context>
+    <name>Http</name>
+    <message>
+        <location filename="../qml/api/Http.js" line="67"/>
+        <source>Timed out</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/api/Http.js" line="82"/>
+        <source>Malformed response</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/api/Http.js" line="92"/>
+        <source>Cannot reach server</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/api/Http.js" line="93"/>
+        <source>The server is busy (rate limited); try again shortly</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>Instructions</name>
     <message>
         <location filename="../qml/api/Instructions.js" line="15"/>
@@ -344,6 +367,14 @@
     <message>
         <location filename="../qml/js/Navigator.js" line="211"/>
         <source>In %1, %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>Osrm</name>
+    <message>
+        <location filename="../qml/api/Osrm.js" line="123"/>
+        <source>No route in the response</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -638,6 +669,14 @@
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="142"/>
         <source>Turn the map with the direction of travel</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>Valhalla</name>
+    <message>
+        <location filename="../qml/api/Valhalla.js" line="125"/>
+        <source>No route in the response</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

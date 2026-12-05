@@ -64,7 +64,7 @@ function request(opts, onOk, onErr) {
     // abort() runs onreadystatechange synchronously with status 0, so the
     // reason has to be settled first or a timeout reads "Cannot reach server".
     var timer = _startTimer(opts.timeout || DEFAULT_TIMEOUT, function () {
-        fail(0, "Timed out")
+        fail(0, qsTr("Timed out"))
         try { xhr.abort() } catch (e) {}
     })
 
@@ -79,7 +79,7 @@ function request(opts, onOk, onErr) {
             try {
                 data = xhr.responseText ? JSON.parse(xhr.responseText) : {}
             } catch (e) {
-                fail(status, "Malformed response: " + String(e))
+                fail(status, qsTr("Malformed response") + ": " + String(e))
                 return
             }
             settled = true
@@ -89,8 +89,8 @@ function request(opts, onOk, onErr) {
             // found"), which is far more useful to show than "HTTP 400".
             var body = null
             try { body = xhr.responseText ? JSON.parse(xhr.responseText) : null } catch (e2) {}
-            if (status === 0) fail(0, "Cannot reach server", body)
-            else if (status === 429) fail(status, "The server is busy (rate limited); try again shortly", body)
+            if (status === 0) fail(0, qsTr("Cannot reach server"), body)
+            else if (status === 429) fail(status, qsTr("The server is busy (rate limited); try again shortly"), body)
             else fail(status, "HTTP " + status, body)
         }
     }

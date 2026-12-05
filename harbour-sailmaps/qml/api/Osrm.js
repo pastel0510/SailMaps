@@ -120,7 +120,7 @@ function route(cfg, waypoints, opts, onOk, onErr) {
             return
         }
         var r = parse(data, profile)
-        if (!r) { if (onErr) onErr({ status: 200, message: "No route in the response" }); return }
+        if (!r) { if (onErr) onErr({ status: 200, message: qsTr("No route in the response") }); return }
         onOk(r)
     }, function (err) {
         if (err.body && err.body.message) err.message = err.body.message

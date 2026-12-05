@@ -4,7 +4,7 @@
 # Needs a desktop Qt 5 with QML, QtPositioning and LocalStorage:
 #   apt-get install -y qtbase5-dev qtdeclarative5-dev qtdeclarative5-dev-tools qml \
 #     qml-module-qtquick2 qml-module-qtquick-window2 qml-module-qtquick-localstorage \
-#     qml-module-qtpositioning dbus desktop-file-utils
+#     qml-module-qtpositioning dbus desktop-file-utils qttools5-dev-tools
 # No Sailfish SDK: QML that imports Sailfish.Silica / Nemo.* runs against
 # test/silica-stub (see test/README.md for what that can and cannot prove).
 set -e
@@ -86,6 +86,15 @@ harbour() {
     python3 "$APP/tools/check-harbour-libraries.py" "$APP" >/dev/null || rc=$((rc + 1))
     python3 "$APP/tools/check-harbour-requires.py" "$APP" >/dev/null || rc=$((rc + 1))
     python3 "$APP/tools/check-icons.py" "$APP/qml" || rc=$((rc + 1))
+    # Every shipped translation must be complete and compile.
+    if command -v lrelease >/dev/null; then
+        for ts in "$APP"/translations/harbour-sailmaps-*.ts; do
+            out="$(lrelease "$ts" -qm /dev/null)" || rc=$((rc + 1))
+            echo "$out" | grep -q ' 0 unfinished' || { echo "  FAIL  $(basename "$ts"): $(echo "$out" | tail -1)"; rc=$((rc + 1)); }
+        done
+    else
+        echo "  SKIP  translations (install qttools5-dev-tools)"
+    fi
     [ $rc -eq 0 ] && echo "  libraries, Requires, permissions and icons: all allowed"
     return $rc
 }

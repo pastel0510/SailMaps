@@ -44,7 +44,7 @@ jobs:
         sudo apt-get install -y -qq --no-install-recommends \
           qtbase5-dev qtdeclarative5-dev qtdeclarative5-dev-tools qml \
           qml-module-qtquick2 qml-module-qtquick-window2 \
-          qml-module-qtquick-localstorage qml-module-qtpositioning dbus desktop-file-utils >/dev/null
+          qml-module-qtquick-localstorage qml-module-qtpositioning dbus desktop-file-utils qttools5-dev-tools >/dev/null
 
     - name: Run the suite
       run: ./test/run-tests.sh

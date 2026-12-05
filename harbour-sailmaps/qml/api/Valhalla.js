@@ -122,7 +122,7 @@ function route(cfg, waypoints, opts, onOk, onErr) {
     http.timeout = 30000
     return Http.request(http, function (data) {
         var r = parse(data, (opts && opts.profile) || "car")
-        if (!r) { if (onErr) onErr({ status: 200, message: "No route in the response" }); return }
+        if (!r) { if (onErr) onErr({ status: 200, message: qsTr("No route in the response") }); return }
         onOk(r)
     }, function (err) {
         if (err.body && err.body.error) err.message = err.body.error
