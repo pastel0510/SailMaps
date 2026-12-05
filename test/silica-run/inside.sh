@@ -37,6 +37,11 @@ sb2 -t $T make -j4 >/dev/null 2>&1 || { sb2 -t $T make 2>&1 | grep -E 'error' >&
 python3 ~/b/test/mock_server.py 8421 >/tmp/mock.log 2>&1 &
 sleep 1
 
+# Messages that come from this setup, not from the app: no device config
+# (pixel ratio), no window decorations under Weston, and the app icon is
+# only installed by the RPM. Any other warning fails the run.
+export SILICARUN_IGNORE="No pixel ratio defined|Defaulting to pixel ratio|No decoration plugins|/usr/share/icons/hicolor/86x86/apps/harbour-sailmaps.png"
+
 export XDG_RUNTIME_DIR=$HOME/wl WAYLAND_DISPLAY=wayland-0 QT_QPA_PLATFORM=wayland-egl
 export LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=wayland
 # Diagnostics first: does GL work at all (plain QtQuick), with Mesa's

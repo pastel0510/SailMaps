@@ -87,6 +87,16 @@ jobs:
         SDK_IMAGE: coderus/sailfishos-platform-sdk:${{ env.RELEASE }}@${{ env.SDK_DIGEST }}
       run: ./test/silica-run/run.sh shots
 
+    # The same images as text in the log, for environments that can read
+    # job logs but not download artifacts:
+    #   sed -n '/^SHOTS-BEGIN$/,/^SHOTS-END$/p' log | sed '1d;$d' | base64 -d | tar xz
+    - name: Screenshots in the log
+      if: always()
+      run: |
+        echo SHOTS-BEGIN
+        tar czf - -C shots $(cd shots && ls *.png 2>/dev/null) | base64 -w 0 | fold -w 4000
+        echo; echo SHOTS-END
+
     - name: Upload screenshots
       if: always()
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
