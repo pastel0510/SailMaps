@@ -46,7 +46,7 @@ Licence and credits).
   `tools/voices/source-bundle.sh` archives every component of
   `components.txt` at its pinned commit, together with the scripts that
   fetch and assemble them. The release job publishes that archive
-  (`voices-sources-<version>.tar`) with the RPMs of every tagged release.
+  (`voices-sources-<version>.tar`) with the RPMs of every release.
   So the source is offered from the same place as the binary, for as long
   as the binary is (GPL-3.0 §6(d)). The Licences page says where.
 - **GPL-3.0 compatibility.** MIT, Apache-2.0, BSD and MPL-2.0 code can be

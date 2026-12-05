@@ -1,0 +1,25 @@
+# How `tools/check-freshness.py --update` (run weekly by
+# .github/workflows/update.yml) moves each pin. A component not listed here
+# moves to upstream's newest release of the same tag shape ("latest"; for
+# CoMaps, its newest release tag). Each rule needs a reason: a held pin that
+# falls out of the six-month window is reported in the weekly issue, so
+# that it is looked at by a person and not forgotten.
+#
+# Rules:
+#   latest             newest release (the default)
+#   series PREFIX      newest release whose tag starts with PREFIX
+#   prebuilt URL       newest release tag of URL (where a prebuilt binary of
+#                      this component is published)
+#   sherpa CMAKE_FILE  the commit sherpa-onnx's cmake/CMAKE_FILE names, at the
+#                      sherpa-onnx release pinned (after its own update)
+#   hold               never moved automatically
+#
+# GitHub Actions are updated by Dependabot (.github/dependabot.yml): a token a
+# workflow gets may not change workflow files.
+#
+# component              | rule                                               | why
+voices/sherpa-onnx       | series v1.13.                                      | 2.x phonemises Piper voices with a lexicon instead of espeak-ng (docs/06-voices.md)
+voices/onnxruntime       | prebuilt https://github.com/csukuangfj/onnxruntime-libs | the build links a prebuilt ONNX Runtime for glibc 2.17
+voices/espeak-ng         | sherpa espeak-ng-for-piper.cmake                   | sherpa-onnx's fork for Piper; its API follows sherpa-onnx
+voices/piper-phonemize   | sherpa piper-phonemize.cmake                       | sherpa-onnx's fork; its API follows sherpa-onnx
+voices/kaldi-decoder     | series v0.3.                                       | 0.4 and later are for sherpa-onnx 2.x

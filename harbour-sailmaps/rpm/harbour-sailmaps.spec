@@ -81,7 +81,7 @@ Url:
 # CoMaps' offline routing and search are linked in when a prebuilt core is
 # next to the sources (tools/comaps/build-sfos.sh; CI unpacks it there).
 # Likewise Piper voices, when sherpa-onnx is (tools/voices/fetch-sherpa.sh).
-%qmake5 %{?sailmaps_chum:CONFIG+=chum} \
+%qmake5 SAILMAPS_VERSION=%{version} %{?sailmaps_chum:CONFIG+=chum} \
     %{?cfg_comaps} %{?cfg_voices}
 %make_build
 

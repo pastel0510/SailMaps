@@ -53,7 +53,11 @@ harbour-sailmaps/sherpa-prebuilt` (see [docs/06-voices.md](docs/06-voices.md)).
 CI
 (`.github/workflows/build.yml`) builds aarch64, armv7hl and i486 RPMs, runs
 the tests and Jolla's Harbour validator, runs the app with the real Silica
-in the SDK and screenshots it (`test/silica-run/`), and publishes a release on tags.
+in the SDK and screenshots it (`test/silica-run/`). Every commit to main is
+published as a release with its own version (0.1.N); a weekly workflow moves
+the third-party components to their newest releases and lands them on main
+once they pass ([docs/09-ci-and-release.md](docs/09-ci-and-release.md),
+[docs/08-freshness.md](docs/08-freshness.md)).
 
 Piper voices: download them in Settings → Voices. They are stored in
 `~/.local/share/org.sailmaps/SailMaps/voices/`; a voice's `.onnx` and

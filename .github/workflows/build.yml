@@ -1,6 +1,8 @@
 # Builds the RPMs with the real Sailfish SDK, runs the off-device suite, runs
-# Jolla's Harbour validator on what was built, and on a tag publishes a signed
-# GitHub release. Adapted from NzbSail's build.yml (docs/00-notes-from-nzbsail.md).
+# Jolla's Harbour validator on what was built, and publishes a signed GitHub
+# release for every commit that lands on main (version from tools/version.sh)
+# and for a tag. Adapted from NzbSail's build.yml (docs/00-notes-from-nzbsail.md).
+# The weekly component update (update.yml) runs it too, on its update commit.
 name: SailfishOS build
 
 on:
@@ -11,14 +13,25 @@ on:
       - '*'
   pull_request:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish a release (main only)
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      ref:
+        description: The commit to build (update.yml's update commit)
+        type: string
+        required: true
 
 permissions:
   contents: read
 
 concurrency:
-  group: build-${{ github.ref }}
-  # Never cancel a tag build half way through publishing.
-  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+  group: build-${{ inputs.ref || github.ref }}
+  # Never cancel a build that publishes (a tag, or main) half way through.
+  cancel-in-progress: ${{ github.ref_type != 'tag' && github.ref != 'refs/heads/main' }}
 
 env:
   # The Jolla Phone (2026) runs 5.2; the platform notes are in docs/00-notes-from-nzbsail.md.
@@ -28,6 +41,55 @@ env:
   SDK_DIGEST: sha256:e7c4379393b17ee63d7f7443ce9930c315a61fdb2e732016346ccbe8c934435e
 
 jobs:
+  # The version this commit is built as: X.Y.N with N counting the commits on
+  # main (tools/version.sh). The release goes out under tag vX.Y.N.
+  version:
+    name: Version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      release: ${{ steps.v.outputs.release }}
+      publish: ${{ steps.p.outputs.publish }}
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        ref: ${{ inputs.ref }}
+        fetch-depth: 0
+
+    - id: v
+      run: |
+        if [ "$GITHUB_REF_TYPE" = tag ]; then
+          # A tag is released as the spec's Version, as written.
+          echo "version=$(awk '/^Version:/ { print $2; exit }' harbour-sailmaps/rpm/harbour-sailmaps.spec)" >> "$GITHUB_OUTPUT"
+          echo "release=1" >> "$GITHUB_OUTPUT"
+        elif [ "$GITHUB_REF" = refs/heads/main ] && [ -z "$INPUT_REF" ]; then
+          tools/version.sh main >> "$GITHUB_OUTPUT"
+        else
+          tools/version.sh >> "$GITHUB_OUTPUT"
+        fi
+        cat "$GITHUB_OUTPUT"
+      env:
+        INPUT_REF: ${{ inputs.ref }}
+
+    # Published: a tag; a push to main; a manual run on main asking for it
+    # (update.yml's, after it lands its update).
+    - id: p
+      env:
+        EVENT: ${{ github.event_name }}
+        INPUT_REF: ${{ inputs.ref }}
+        PUBLISH: ${{ inputs.publish }}
+      run: |
+        publish=false
+        if [ "$GITHUB_REF_TYPE" = tag ]; then publish=true
+        elif [ "$GITHUB_REF" = refs/heads/main ] && [ -z "$INPUT_REF" ]; then
+          case "$EVENT" in
+            push) publish=true ;;
+            workflow_dispatch) [ "$PUBLISH" = true ] && publish=true ;;
+          esac
+        fi
+        echo "publish=$publish" | tee -a "$GITHUB_OUTPUT"
+
   # The same ./test/run-tests.sh a developer runs: qmllint, Harbour gate, C++ compile,
   # Geo/Navigator, provider conformance against the mock server, MapView
   # pixel render, Backend end to end and page instantiation, plus the CoMaps
@@ -38,6 +100,8 @@ jobs:
     timeout-minutes: 40
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        ref: ${{ inputs.ref }}
 
     - name: Install Qt 5
       run: |
@@ -119,6 +183,8 @@ jobs:
     timeout-minutes: 30
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        ref: ${{ inputs.ref }}
 
     - name: Free disk space for the SDK image
       run: |
@@ -162,6 +228,8 @@ jobs:
         arch: [aarch64, armv7hl, i486]
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        ref: ${{ inputs.ref }}
 
     - name: Cached build
       id: cache
@@ -204,6 +272,8 @@ jobs:
     timeout-minutes: 90
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        ref: ${{ inputs.ref }}
 
     - name: Cached build
       id: cache
@@ -236,7 +306,7 @@ jobs:
 
   build:
     name: Build ${{ matrix.arch }}
-    needs: [comaps-core, voices-core]
+    needs: [version, comaps-core, voices-core]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -248,6 +318,8 @@ jobs:
           - i486      # the SDK emulator
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        ref: ${{ inputs.ref }}
 
     # The 5.2 SDK image is 20 GB unpacked; a stock runner has about 14 GB
     # free. Drop preinstalled toolchains nothing here uses.
@@ -290,6 +362,13 @@ jobs:
         mkdir harbour-sailmaps/sherpa-prebuilt
         tar xzf sherpa/sherpa-aarch64.tar.gz -C harbour-sailmaps/sherpa-prebuilt
         cat harbour-sailmaps/sherpa-prebuilt/VERSION
+
+    - name: Version ${{ needs.version.outputs.version }}-${{ needs.version.outputs.release }}
+      run: |
+        sed -i -e "s/^Version:.*/Version:    ${{ needs.version.outputs.version }}/" \
+               -e "s/^Release:.*/Release:    ${{ needs.version.outputs.release }}/" \
+          harbour-sailmaps/rpm/harbour-sailmaps.spec
+        grep -E '^(Version|Release):' harbour-sailmaps/rpm/harbour-sailmaps.spec
 
     # This is the only build against Sailfish's own Qt 5.6 and compiler; the
     # off-device suite uses desktop Qt 5.15, which hides missing includes.
@@ -356,17 +435,23 @@ jobs:
 
   publish:
     name: Publish the release
-    needs: [test, build]
-    if: github.ref_type == 'tag'
+    needs: [version, test, build]
+    if: needs.version.outputs.publish == 'true'
     runs-on: ubuntu-24.04
     permissions:
       contents: write      # create the release
       id-token: write      # sign the build attestation
       attestations: write  # store it, so installers can verify the RPMs
+    env:
+      # A tag is released under its own name; main as vX.Y.N.
+      TAG: ${{ github.ref_type == 'tag' && github.ref_name || format('v{0}', needs.version.outputs.version) }}
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        fetch-depth: 0   # the release notes list the commits since the last release
 
     - name: Tag matches the spec version
+      if: github.ref_type == 'tag'
       run: |
         version=$(awk '/^Version:/ { print $2; exit }' harbour-sailmaps/rpm/harbour-sailmaps.spec)
         tag=${GITHUB_REF_NAME#v}
@@ -403,8 +488,21 @@ jobs:
 
     - name: Release notes
       run: |
-        # The newest entry of the .changes file, without its header line.
-        awk 'NR > 1 && /^\*/ { exit } NR > 1' harbour-sailmaps/rpm/harbour-sailmaps.changes > notes.md
+        if [ "$GITHUB_REF_TYPE" = tag ]; then
+          # The newest entry of the .changes file, without its header line.
+          awk 'NR > 1 && /^\*/ { exit } NR > 1' harbour-sailmaps/rpm/harbour-sailmaps.changes > notes.md
+        else
+          # The commits since the previous release.
+          prev=$(git describe --tags --abbrev=0 --match 'v[0-9]*' HEAD^ 2>/dev/null || true)
+          {
+            echo "Automatic build of main at ${GITHUB_SHA::7}."
+            echo
+            git log --first-parent --format='- %s' -n 50 ${prev:+"$prev"..}HEAD
+            [ -z "$prev" ] || { echo; echo "Changes: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$prev...$TAG"; }
+            echo
+            echo "Install the RPM for your device: aarch64 for the Jolla Phone (2026) and Xperia 10 III/IV/V, armv7hl for older phones."
+          } > notes.md
+        fi
         cat notes.md
 
     - name: Create the release
@@ -412,14 +510,17 @@ jobs:
         GH_TOKEN: ${{ github.token }}
       run: |
         prerelease=
-        case "$GITHUB_REF_NAME" in *-*) prerelease=--prerelease ;; esac
-        if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+        case "$TAG" in *-*) prerelease=--prerelease ;; esac
+        # A tag exists already; main's release creates its tag on this commit.
+        target=--verify-tag
+        [ "$GITHUB_REF_TYPE" = tag ] || target="--target $GITHUB_SHA"
+        if gh release view "$TAG" > /dev/null 2>&1; then
           # A re-run replaces the release's files.
-          gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name' |
-            while read -r asset; do gh release delete-asset "$GITHUB_REF_NAME" "$asset" -y; done
-          gh release upload "$GITHUB_REF_NAME" RPMS/*.rpm RPMS/*.tar RPMS/SHA256SUMS
-          gh release edit "$GITHUB_REF_NAME" --notes-file notes.md
+          gh release view "$TAG" --json assets --jq '.assets[].name' |
+            while read -r asset; do gh release delete-asset "$TAG" "$asset" -y; done
+          gh release upload "$TAG" RPMS/*.rpm RPMS/*.tar RPMS/SHA256SUMS
+          gh release edit "$TAG" --notes-file notes.md
         else
-          gh release create "$GITHUB_REF_NAME" RPMS/*.rpm RPMS/*.tar RPMS/SHA256SUMS \
-            --title "SailMaps $GITHUB_REF_NAME" --notes-file notes.md --verify-tag $prerelease
+          gh release create "$TAG" RPMS/*.rpm RPMS/*.tar RPMS/SHA256SUMS \
+            --title "SailMaps ${TAG#v}" --notes-file notes.md $target $prerelease
         fi

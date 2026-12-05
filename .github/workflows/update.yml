@@ -1,0 +1,177 @@
+# Keeps SailMaps up to date without anyone having to remember it
+# (docs/08-freshness.md). Every week:
+#
+#   1. moves the pinned components to upstream's newest releases, as
+#      tools/update-rules.txt allows (tools/check-freshness.py --update);
+#   2. builds and tests the result exactly as a push would (build.yml: the
+#      off-device suite, the SDK builds, Jolla's Harbour validator), also
+#      when nothing moved, so that a change in the SDK, a runner or a
+#      download is caught within a week;
+#   3. if anything moved and everything passed, puts the update on main and
+#      runs build.yml there, which publishes it as the next release;
+#   4. opens (or updates) an issue when something failed or a held
+#      component fell out of the six-month window, and closes it once a
+#      week passes cleanly.
+#
+# GitHub Actions themselves are updated by Dependabot (.github/dependabot.yml).
+name: Weekly component update
+
+on:
+  schedule:
+    - cron: '17 3 * * 1'   # Mondays 03:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly-update
+
+jobs:
+  update:
+    name: Move pins to newest releases
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write   # push the update branch
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+      changed: ${{ steps.commit.outputs.changed }}
+      stale: ${{ steps.check.outputs.stale }}
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        ref: main
+
+    - name: Update the pins
+      id: check
+      run: |
+        status=0
+        python3 -I tools/check-freshness.py --update --report report.md || status=$?
+        # 1: some pin is still older than the window (held); reported below.
+        [ "$status" -le 1 ] || exit "$status"
+        echo "stale=$([ "$status" = 1 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+        cat report.md >> "$GITHUB_STEP_SUMMARY"
+
+    - name: Commit to auto/weekly-update
+      id: commit
+      run: |
+        if git diff --quiet; then
+          echo "changed=false" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "Nothing to update; testing main as it is." >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+        fi
+        git config user.name 'github-actions[bot]'
+        git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+        { echo "Weekly component update"; echo; sed '/^<details>/,$d' report.md; } > message.txt
+        git commit -q -a -F message.txt
+        git push -q -f origin HEAD:refs/heads/auto/weekly-update
+        echo "changed=true" >> "$GITHUB_OUTPUT"
+        echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: update-report
+        path: report.md
+
+  build:
+    name: Build and test
+    needs: update
+    uses: ./.github/workflows/build.yml
+    with:
+      ref: ${{ needs.update.outputs.sha }}
+    # What build.yml's jobs ask for (its publish job does not run here).
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+
+  land:
+    name: Put the update on main
+    needs: [update, build]
+    if: needs.update.outputs.changed == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write   # push main
+      actions: write    # start build.yml on main
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        ref: ${{ needs.update.outputs.sha }}
+        fetch-depth: 0
+
+    # Fast-forward only: if main moved meanwhile, this fails and next week's
+    # run starts again from the new main.
+    - name: Push to main
+      run: |
+        git push origin "${{ needs.update.outputs.sha }}:refs/heads/main"
+        git push origin --delete auto/weekly-update || true
+
+    # A push made with the workflow's own token starts no workflow, so start
+    # the release build on main by hand.
+    - name: Release it
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/dispatches" \
+          -f ref=main -f 'inputs[publish]=true'
+
+  report:
+    name: Issue when something needs a person
+    needs: [update, build, land]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      continue-on-error: true
+      with:
+        name: update-report
+
+    - name: Open, update or close the issue
+      env:
+        GH_TOKEN: ${{ github.token }}
+        UPDATE: ${{ needs.update.result }}
+        BUILD: ${{ needs.build.result }}
+        LAND: ${{ needs.land.result }}
+        CHANGED: ${{ needs.update.outputs.changed }}
+        STALE: ${{ needs.update.outputs.stale }}
+      run: |
+        title="Weekly component update needs attention"
+        run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+        issue=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" \
+                  --jq "map(select(.title == \"$title\"))[0].number // empty")
+        failed=
+        [ "$UPDATE" = success ] || failed="updating the pins: $UPDATE"
+        [ -n "$failed" ] || [ "$BUILD" = success ] || failed="building and testing: $BUILD (the update was not put on main)"
+        [ -n "$failed" ] || [ "$CHANGED" != true ] || [ "$LAND" = success ] || failed="putting the update on main: $LAND"
+        if [ -z "$failed" ] && [ "$STALE" != true ]; then
+          if [ -n "$issue" ]; then
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$issue/comments" -f body="Passed cleanly in $run."
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$issue" -f state=closed -f state_reason=completed
+          fi
+          exit 0
+        fi
+        {
+          echo "The weekly component update ($run):"
+          echo
+          if [ -n "$failed" ]; then echo "- **Failed** at $failed."; fi
+          if [ "$STALE" = true ]; then
+            echo "- Some components are older than six months while a newer release exists,"
+            echo "  and the update may not move them (tools/update-rules.txt, or a GitHub Action"
+            echo "  Dependabot has not updated yet). They need a person; see below."
+          fi
+          echo
+          cat report.md 2>/dev/null || echo "(no report: the update step did not finish)"
+          echo
+          echo "docs/08-freshness.md says how the update works and how to change a rule."
+        } > body.md
+        if [ -n "$issue" ]; then
+          gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$issue/comments" -F body=@body.md
+        else
+          gh api -X POST "repos/$GITHUB_REPOSITORY/issues" -f title="$title" -F body=@body.md
+        fi

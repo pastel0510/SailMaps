@@ -1,0 +1,61 @@
+# CI, versions and releases
+
+Two workflows in `.github/workflows`:
+
+- **`build.yml`** runs on every push, pull request and tag. It:
+  - runs the off-device suite;
+  - runs the app with the real Silica in the SDK and screenshots it;
+  - builds the CoMaps core and sherpa-onnx (cached);
+  - builds the aarch64, armv7hl and i486 RPMs in the Sailfish SDK;
+  - runs Jolla's Harbour validator on them;
+  - publishes a release (below).
+- **`update.yml`** runs every Monday. It moves the third-party components to
+  their newest releases, tests the result with `build.yml`, and lands it on
+  `main` (docs/08-freshness.md).
+
+## Versions
+
+Every commit on `main` gets a version of its own, one higher than the last:
+
+    X.Y.N   X.Y from the spec's Version (harbour-sailmaps/rpm/harbour-sailmaps.spec)
+            N = the spec's patch number + the commits on main since that line changed
+
+`tools/version.sh` works it out. CI writes it into the spec before building,
+and the spec passes it to the app, which shows it under About. With
+`Version: 0.1.0` in the spec, the 29th commit on main after it is 0.1.29.
+
+- **A bigger step.** To start 0.2, set `Version: 0.2.0` in the spec. The next
+  commits are then 0.2.0, 0.2.1, … (the patch count starts again at the
+  commit that changed the line).
+- **Branches and pull requests.** These build as the same X.Y.N, with
+  Release `0.g<commit>` instead of `1`. RPM then sorts them below main's
+  build of that version, so main's next release replaces such a test build
+  on a phone.
+- **A build on your own machine.** It uses the spec as written (0.1.0-1).
+
+## Releases
+
+- **Every commit to `main`.** A push or a merged pull request is published
+  as GitHub release `vX.Y.N` once its tests and builds pass. The release has
+  the RPMs for every architecture, the source of the bundled voice components
+  (docs/07-licences.md), checksums and a signed build attestation. Its notes
+  list the commits since the previous release. To install on a phone,
+  download the aarch64 RPM from the newest release
+  (<https://github.com/pastel0510/SailMaps/releases/latest>) and open it on
+  the phone, or run `pkcon install-local` on it.
+- **A tag.** A tag such as `v0.1.0-preview.1` is still published under its own
+  name, as the spec's Version, with the notes of the newest `.changes`
+  entry. A tag with a `-` is marked as a pre-release.
+- **Without publishing.** A manual run of `build.yml` (Actions → SailfishOS
+  build → Run workflow) on `main` publishes only if "Publish a release" is
+  ticked.
+
+The Harbour validator does not hold back a release: a rule that only the
+Harbour store applies should not stop a build for Chum or sideloading. Its
+result is in the run's summary.
+
+## The Sailfish SDK
+
+`build.yml` pins the SDK image by digest (`RELEASE` and `SDK_DIGEST`). Neither
+Dependabot nor the weekly update moves it. When Jolla releases a new SDK,
+bump both together, and check that the Harbour validator still passes.

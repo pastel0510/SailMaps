@@ -14,7 +14,36 @@ fails if one breaks the rule:
 python3 -I tools/check-freshness.py            # --months N for another window
 ```
 
-Run it before a release. It reads the files below.
+It reads the files below. With `--update` it first moves them to upstream's
+newest releases. A workflow does that every week, so that SailMaps keeps up
+without anyone having to remember it (next section).
+
+## Kept up to date every week
+
+`.github/workflows/update.yml` runs on Mondays, and on demand from the
+Actions tab:
+
+1. `check-freshness.py --update` moves every pin to upstream's newest
+   release, unless `tools/update-rules.txt` holds it to a series or ties it
+   to sherpa-onnx's own pins. Each rule there says why.
+2. The full build runs on the result: the off-device tests, the SDK builds
+   and Jolla's Harbour validator. It runs even when nothing moved, so that a
+   change in the SDK image, a runner or a download shows within a week.
+3. If something moved and everything passed, the update goes on `main` as
+   a commit of its own. That makes a new version, released like any other
+   commit to main (docs/09-ci-and-release.md).
+4. If something failed, or a held component fell out of the six-month
+   window, the workflow opens an issue, "Weekly component update needs
+   attention", with the report. It adds to that issue each week and closes
+   it once a week passes cleanly. Nothing reaches `main` from a failed
+   update.
+
+GitHub Actions are updated by Dependabot (`.github/dependabot.yml`): a
+workflow's token may not change workflow files. The Sailfish SDK image moves
+by hand, when Jolla releases a new SDK.
+
+To change how a component moves (for example, once sherpa-onnx 2.x can be
+used), edit its line in `tools/update-rules.txt`.
 
 ## Where the pins are
 
@@ -26,7 +55,7 @@ Run it before a release. It reads the files below.
 | `tools/voices/components.txt` | sherpa-onnx and every component compiled into the voices library; `fetch-sherpa.sh` builds sherpa-onnx from source with exactly these (`sherpa-deps.py`) |
 | `.github/workflows/build.yml` | GitHub Actions by commit, and the Sailfish SDK image by digest |
 
-## What it took
+## What the first update took
 
 - **CoMaps' libraries.** CoMaps pins its submodules at commits up to two
   years old: ICU 75, HarfBuzz 9, expat 2.6. `3party-pins.txt` moves them to

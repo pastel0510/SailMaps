@@ -10,6 +10,8 @@ QT += network dbus
 
 # Harbour forbids Qt private API; keep string conversions explicit too.
 DEFINES += QT_NO_CAST_FROM_ASCII QT_NO_CAST_TO_ASCII
+# The version the RPM is built as (the spec passes its Version).
+!isEmpty(SAILMAPS_VERSION): DEFINES += SAILMAPS_VERSION=\\\"$$SAILMAPS_VERSION\\\"
 
 # `CONFIG+=chum` for a SailfishOS:Chum build: voice prompts through
 # espeak-ng (src/speech.cpp). The Harbour build must be made WITHOUT it.

@@ -12,7 +12,11 @@
 
 #define SAILMAPS_ORG "org.sailmaps"
 #define SAILMAPS_APP "SailMaps"
+/* The build passes the spec's Version (qmake SAILMAPS_VERSION=...), which CI
+   sets for every commit on main (tools/version.sh). */
+#ifndef SAILMAPS_VERSION
 #define SAILMAPS_VERSION "0.1.0"
+#endif
 
 /* D-Bus: <OrganizationName>.<ApplicationName> is the name Sailjail grants. */
 #define SAILMAPS_DBUS_SERVICE "org.sailmaps.SailMaps"
