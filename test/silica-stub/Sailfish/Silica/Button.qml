@@ -1,9 +1,11 @@
 import QtQuick 2.6
-Item {
+// Stub. `color` and `down` are in the real Button.qml; `preferredWidth` is
+// attested in shipped apps (Pure Maps, OSM Scout). No `highlighted`: it is not
+// attested, so the stub must not accept it either.
+MouseArea {
     property string text
-    property bool down: false
-    property bool highlighted: false
+    property bool down: pressed && containsMouse
     property color color: "white"
-    signal clicked()
-    width: 300; height: 160
+    property real preferredWidth: 300
+    width: preferredWidth; height: 160
 }

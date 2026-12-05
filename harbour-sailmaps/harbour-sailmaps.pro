@@ -1,0 +1,47 @@
+# SailMaps — native Sailfish OS maps and navigation
+#
+# CONFIG += sailfishapp pulls in libsailfishapp and libmdeclarativecache5
+# (the Silica booster), and enables the SAILFISHAPP_ICONS install rules.
+
+TARGET = harbour-sailmaps
+
+CONFIG += sailfishapp c++11
+QT += network dbus
+
+# Harbour forbids Qt private API; keep string conversions explicit too.
+DEFINES += QT_NO_CAST_FROM_ASCII QT_NO_CAST_TO_ASCII
+
+# `CONFIG+=chum` for a SailfishOS:Chum build: voice prompts through
+# espeak-ng (src/speech.cpp). The Harbour build must be made WITHOUT it.
+chum {
+    DEFINES += SAILMAPS_CHUM
+}
+
+# No `CONFIG += link_pkgconfig` here: it breaks sailfishapp.prf's linking
+# (NzbSail docs/09, "What the first real SDK build found").
+
+SOURCES += \
+    src/harbour-sailmaps.cpp \
+    src/dbusservice.cpp \
+    src/networkfactory.cpp \
+    src/speech.cpp
+
+HEADERS += \
+    src/appinfo.h \
+    src/dbusservice.h \
+    src/networkfactory.h \
+    src/speech.h
+
+DISTFILES += \
+    harbour-sailmaps.desktop \
+    rpm/harbour-sailmaps.spec \
+    rpm/harbour-sailmaps.changes \
+    $$files(qml/*.qml, true) \
+    $$files(qml/*.js, true) \
+    qml/api/qmldir \
+    qml/api/Providers.md
+
+SAILFISHAPP_ICONS = 86x86 108x108 128x128 172x172 256x256
+
+CONFIG += sailfishapp_i18n
+TRANSLATIONS += translations/harbour-sailmaps-fi.ts

@@ -1,0 +1,3 @@
+# Backend is a singleton so the cover and every page bind to one shared state
+# object, as in NzbSail.
+singleton Backend 1.0 Backend.qml

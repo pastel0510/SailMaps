@@ -1,0 +1,110 @@
+#!/bin/sh
+# Run SailMaps' off-device test suite. Exit code = number of failed groups.
+#
+# Needs a desktop Qt 5 with QML, QtPositioning and LocalStorage:
+#   apt-get install -y qtbase5-dev qtdeclarative5-dev qtdeclarative5-dev-tools qml \
+#     qml-module-qtquick2 qml-module-qtquick-window2 qml-module-qtquick-localstorage \
+#     qml-module-qtpositioning dbus
+# No Sailfish SDK: QML that imports Sailfish.Silica / Nemo.* runs against
+# test/silica-stub (see test/README.md for what that can and cannot prove).
+set -e
+
+PORT=8421
+HERE="$(cd "$(dirname "$0")" && pwd)"
+ROOT="$HERE/.."
+APP="$ROOT/harbour-sailmaps"
+
+QML_BIN="$(command -v qml || true)"
+[ -x /usr/lib/qt5/bin/qml ] && QML_BIN=/usr/lib/qt5/bin/qml
+QMLLINT="$(command -v qmllint || true)"
+[ -x /usr/lib/qt5/bin/qmllint ] && QMLLINT=/usr/lib/qt5/bin/qmllint
+[ -n "$QML_BIN" ] || { echo "error: no 'qml' runtime (install qml + qtdeclarative5-dev-tools)" >&2; exit 2; }
+command -v qmake >/dev/null 2>&1 || { echo "error: no qmake (install qtbase5-dev)" >&2; exit 2; }
+
+mkdir -p /tmp/runtime-sailmaps && chmod 700 /tmp/runtime-sailmaps
+export XDG_RUNTIME_DIR=/tmp/runtime-sailmaps
+export QT_QPA_PLATFORM=offscreen
+export QT_QUICK_BACKEND=software      # offscreen has no GL context
+
+python3 "$HERE/mock_server.py" "$PORT" >/tmp/sailmaps-mock.log 2>&1 &
+MOCK=$!
+trap 'kill $MOCK 2>/dev/null || true' EXIT
+i=0
+while [ $i -lt 50 ]; do
+    curl -sf "http://127.0.0.1:$PORT/__calls" >/dev/null 2>&1 && break
+    i=$((i + 1)); sleep 0.1
+done
+[ $i -lt 50 ] || { echo "mock server did not start"; cat /tmp/sailmaps-mock.log; exit 2; }
+
+FAILED=0
+SUMMARY=""
+# Run one group; its own exit status decides. (sh has no PIPESTATUS, so the
+# output is captured to a file rather than piped through a filter.)
+group() {
+    name="$1"; shift
+    echo; echo "== $name =="
+    log="$(mktemp)"
+    rc=0
+    "$@" >"$log" 2>&1 || rc=$?
+    # Known noise from desktop Qt, not from the app (see pageload.cpp).
+    grep -v -e '^QStandardPaths' -e 'serialnmea:' -e 'Implicitly defined onFoo' "$log" || true
+    rm -f "$log"
+    if [ "$rc" -ne 0 ]; then
+        FAILED=$((FAILED + 1)); SUMMARY="$SUMMARY\n  FAIL  $name ($rc)"
+    else
+        SUMMARY="$SUMMARY\n  ok    $name"
+    fi
+}
+
+build() {   # build <dir> <pro> [qmake args]
+    ( rm -rf "$1/.build" && mkdir -p "$1/.build" && cd "$1/.build" \
+      && qmake "../$2" $3 >/dev/null && make -j4 >/dev/null 2>&1 )
+}
+
+lint_all() {
+    [ -n "$QMLLINT" ] || { echo "  SKIP  no qmllint"; return 0; }
+    n=0; bad=0
+    for f in $(find "$APP/qml" "$HERE/qml" -name '*.qml' -o -name '*.js'); do
+        n=$((n + 1))
+        "$QMLLINT" "$f" >/dev/null 2>&1 || { echo "  FAIL  $f"; "$QMLLINT" "$f" || true; bad=$((bad + 1)); }
+    done
+    echo "  $((n - bad))/$n files parse"
+    return $bad
+}
+
+harbour() {
+    rc=0
+    python3 "$APP/tools/check-desktop.py" "$APP" || rc=$((rc + 1))
+    python3 "$APP/tools/check-harbour-imports.py" "$APP/qml" | tail -1 || rc=$((rc + 1))
+    python3 "$APP/tools/check-harbour-imports.py" "$APP/qml" >/dev/null || rc=$((rc + 1))
+    python3 "$APP/tools/check-harbour-libraries.py" "$APP" >/dev/null || rc=$((rc + 1))
+    python3 "$APP/tools/check-harbour-requires.py" "$APP" >/dev/null || rc=$((rc + 1))
+    python3 "$APP/tools/check-icons.py" "$APP/qml" || rc=$((rc + 1))
+    [ $rc -eq 0 ] && echo "  libraries, Requires, permissions and icons: all allowed"
+    return $rc
+}
+
+mapview() {
+    rm -f /tmp/sailmaps-mapview.png
+    "$QML_BIN" -platform offscreen "$HERE/qml/tst_mapview.qml" && python3 "$HERE/check_render.py" /tmp/sailmaps-mapview.png
+}
+
+compile_check() {
+    build "$HERE/cpp" compile-check.pro && echo "  Harbour variant compiles (-Werror, main() included)" \
+      && build "$HERE/cpp" compile-check.pro "CONFIG+=chum" && echo "  Chum variant compiles"
+}
+
+group "qmllint"                       lint_all
+group "Harbour gate (source tree)"    harbour
+group "C++ layer compiles"            compile_check
+group "Silica stub plugin"            build "$HERE/silica-stub/plugin" plugin.pro
+group "Geo / Polyline / Navigator"    "$QML_BIN" -platform offscreen "$HERE/qml/tst_geo.qml"
+group "Provider conformance"          "$QML_BIN" -platform offscreen "$HERE/qml/tst_providers.qml"
+group "MapView render"                mapview
+group "qmlrun build"                  build "$HERE/qmlrun" qmlrun.pro
+group "Backend end to end"            "$HERE/qmlrun/.build/qmlrun" "$HERE/qml/tst_backend.qml" "$HERE/silica-stub"
+group "pageload build"                build "$HERE/pageload" pageload.pro
+group "Page instantiation"            "$HERE/pageload/.build/pageload" "$ROOT"
+
+printf "\n== totals ==%b\n\n%d group(s) failed\n" "$SUMMARY" "$FAILED"
+exit $FAILED

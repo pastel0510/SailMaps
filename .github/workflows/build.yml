@@ -1,0 +1,206 @@
+# Builds the RPMs with the real Sailfish SDK, runs the off-device suite, runs
+# Jolla's Harbour validator on what was built, and on a tag publishes a signed
+# GitHub release. Adapted from NzbSail's build.yml (docs/00-notes-from-nzbsail.md).
+name: SailfishOS build
+
+on:
+  push:
+    branches:
+      - '**'
+    tags:
+      - '*'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  # Never cancel a tag build half way through publishing.
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+env:
+  # The Jolla Phone (2026) runs 5.2; the platform notes are in docs/00-notes-from-nzbsail.md.
+  RELEASE: 5.2.0.15
+  # Image digest of coderus/sailfishos-platform-sdk:5.2.0.15 (amd64). A tag can
+  # be repointed; a digest cannot. Bump both together.
+  SDK_DIGEST: sha256:e7c4379393b17ee63d7f7443ce9930c315a61fdb2e732016346ccbe8c934435e
+
+jobs:
+  # The same ./test/run-tests.sh a developer runs: qmllint, Harbour gate, C++ compile,
+  # Geo/Navigator, provider conformance against the mock server, MapView
+  # pixel render, Backend end to end and page instantiation. No SDK needed.
+  test:
+    name: Off-device tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+    - name: Install Qt 5
+      run: |
+        sudo apt-get update -qq
+        sudo apt-get install -y -qq --no-install-recommends \
+          qtbase5-dev qtdeclarative5-dev qtdeclarative5-dev-tools qml \
+          qml-module-qtquick2 qml-module-qtquick-window2 \
+          qml-module-qtquick-localstorage qml-module-qtpositioning dbus >/dev/null
+
+    - name: Run the suite
+      run: ./test/run-tests.sh
+
+  build:
+    name: Build ${{ matrix.arch }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        arch:
+          - aarch64   # Jolla Phone (2026), Xperia 10 III/IV/V
+          - armv7hl   # older devices
+          - i486      # the SDK emulator
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+    # The 5.2 SDK image is 20 GB unpacked; a stock runner has about 14 GB
+    # free. Drop preinstalled toolchains nothing here uses.
+    - name: Free disk space for the SDK image
+      run: |
+        df -h /
+        sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup \
+          /opt/hostedtoolcache/CodeQL /usr/share/swift
+        docker image prune --all --force > /dev/null
+        df -h /
+
+    # The SDK runs as mersdk (uid 100000), and sudo in the 5.2 image wants a
+    # password under CI, so let mersdk write the results directly.
+    - name: prepare
+      run: mkdir RPMS && chmod 0777 RPMS
+
+    # This is the only build against Sailfish's own Qt 5.6 and compiler; the
+    # off-device suite uses desktop Qt 5.15, which hides missing includes.
+    - name: Build ${{ matrix.arch }}
+      run: docker run --rm --privileged -v "$PWD":/workspace "coderus/sailfishos-platform-sdk:$RELEASE@$SDK_DIGEST" /bin/bash -c "
+            set -e ;
+            mkdir -p build ;
+            cd build ;
+            cp -r /workspace/harbour-sailmaps/. . ;
+            mb2 -t SailfishOS-$RELEASE-${{ matrix.arch }} build --prepare ;
+            cp RPMS/*.rpm /workspace/RPMS"
+
+    - name: Upload build result
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: rpms-${{ matrix.arch }}
+        path: RPMS
+
+  # Jolla's own Harbour intake check (rpmvalidation, shipped in the SDK image),
+  # on the RPM that was actually built: real ELF NEEDED entries, file paths,
+  # desktop file, icons. tools/check-harbour-*.py only see the source tree.
+  # Kept out of `publish`'s needs: a release for Chum or sideloading should
+  # not wait on a Harbour-only rule.
+  harbour-validate:
+    name: Harbour validator ${{ matrix.arch }}
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [aarch64, armv7hl, i486]
+    steps:
+    # The 5.2 SDK image is 20 GB unpacked; a stock runner has about 14 GB
+    # free. Drop preinstalled toolchains nothing here uses.
+    - name: Free disk space for the SDK image
+      run: |
+        df -h /
+        sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup \
+          /opt/hostedtoolcache/CodeQL /usr/share/swift
+        docker image prune --all --force > /dev/null
+        df -h /
+
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: rpms-${{ matrix.arch }}
+        path: RPMS
+
+    - name: rpmvalidation
+      run: |
+        rpm=$(basename "$(ls RPMS/harbour-sailmaps-[0-9]*.${{ matrix.arch }}.rpm)")
+        # rpmvalidation's exit status is the verdict; the log is for the summary.
+        # The RPM is copied into the container's home: sb2 cannot see /rpms.
+        status=0
+        docker run --rm -v "$PWD/RPMS":/rpms:ro "coderus/sailfishos-platform-sdk:$RELEASE@$SDK_DIGEST" /bin/bash -c "
+            cd ~ && cp /rpms/$rpm . &&
+            rpmvalidation -t SailfishOS-$RELEASE-${{ matrix.arch }} $rpm" \
+          > validation.log 2>&1 || status=$?
+        cat validation.log
+        { echo "### Harbour validator, ${{ matrix.arch }}"; echo '```';
+          sed 's/\x1b\[[0-9;]*m//g' validation.log | grep -E '^(ERROR|WARNING|FAILED)' || echo "no errors or warnings";
+          echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+        exit "$status"
+
+  publish:
+    name: Publish the release
+    needs: [test, build]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write      # create the release
+      id-token: write      # sign the build attestation
+      attestations: write  # store it, so installers can verify the RPMs
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+    - name: Tag matches the spec version
+      run: |
+        version=$(awk '/^Version:/ { print $2; exit }' harbour-sailmaps/rpm/harbour-sailmaps.spec)
+        tag=${GITHUB_REF_NAME#v}
+        echo "spec: ${version}  tag: ${GITHUB_REF_NAME}"
+        case "$tag" in "$version"|"$version"-*) ;; *)
+          echo "::error::tag ${GITHUB_REF_NAME} does not match Version: ${version} in the spec"; exit 1 ;;
+        esac
+
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        path: RPMS
+        pattern: rpms-*
+        merge-multiple: true
+
+    - name: Checksums
+      run: |
+        cd RPMS
+        sha256sum -- *.rpm > SHA256SUMS
+        cat SHA256SUMS
+
+    # Attestations need a public repository, or GitHub Enterprise Cloud for a
+    # private one; in a private repo the step would fail the release. It
+    # starts signing on its own once the repository is made public.
+    - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+      if: ${{ !github.event.repository.private }}
+      with:
+        subject-path: RPMS/*.rpm
+
+    - name: Release notes
+      run: |
+        # The newest entry of the .changes file, without its header line.
+        awk 'NR > 1 && /^\*/ { exit } NR > 1' harbour-sailmaps/rpm/harbour-sailmaps.changes > notes.md
+        cat notes.md
+
+    - name: Create the release
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        prerelease=
+        case "$GITHUB_REF_NAME" in *-*) prerelease=--prerelease ;; esac
+        if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+          # A re-run replaces the release's files.
+          gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name' |
+            while read -r asset; do gh release delete-asset "$GITHUB_REF_NAME" "$asset" -y; done
+          gh release upload "$GITHUB_REF_NAME" RPMS/*.rpm RPMS/SHA256SUMS
+          gh release edit "$GITHUB_REF_NAME" --notes-file notes.md
+        else
+          gh release create "$GITHUB_REF_NAME" RPMS/*.rpm RPMS/SHA256SUMS \
+            --title "SailMaps $GITHUB_REF_NAME" --notes-file notes.md --verify-tag $prerelease
+        fi

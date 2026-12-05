@@ -59,6 +59,9 @@ PKG_SONAME = {
 NON_LINKING = {
     "sailfishsilica-qt5", "nemo-qml-plugin-notifications-qt5",
     "libkeepalive", "nemo-qml-plugin-dbus-qt5",
+    # QML-only: PositionSource is loaded as a QML plugin at run time; the
+    # binary does not link libQt5Positioning.
+    "qt5-qtpositioning", "qml(QtPositioning)",
     "desktop-file-utils", "qt5-qttools-linguist", "sailfish-version",
 }
 

@@ -1,0 +1,14 @@
+# Compile-only check of the whole C++ layer, main() included, against a stub
+# sailfishapp.h, with the device build's strictness. Both the Harbour and the
+# Chum variant are built (run-tests.sh passes CONFIG+=chum the second time).
+TEMPLATE = app
+TARGET = compile-check
+QT += core gui qml quick network dbus
+CONFIG += c++11 console
+CONFIG -= app_bundle
+QMAKE_CXXFLAGS += -Wall -Wextra -Werror -Wno-deprecated-declarations
+DEFINES += QT_NO_CAST_FROM_ASCII QT_NO_CAST_TO_ASCII
+chum: DEFINES += SAILMAPS_CHUM
+INCLUDEPATH += stub ../../harbour-sailmaps/src
+SOURCES += $$files(../../harbour-sailmaps/src/*.cpp)
+HEADERS += $$files(../../harbour-sailmaps/src/*.h)

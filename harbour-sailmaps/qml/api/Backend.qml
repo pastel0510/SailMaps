@@ -1,0 +1,291 @@
+pragma Singleton
+
+/*
+ * Backend — the single shared state object (as in NzbSail).
+ *
+ * Pages and the cover bind to its properties; only Backend talks to
+ * providers, the GPS, the navigator and the speech engine. The cover never
+ * starts work of its own, which keeps it cheap while minimised.
+ *
+ * Positioning policy (battery):
+ *   - navigating: GPS on whatever the app state (the user expects guidance
+ *     with the screen off or the cover showing), screen kept on while the
+ *     app is in front if the setting allows it
+ *   - otherwise: GPS on only while the app is active
+ */
+import QtQuick 2.6
+import QtPositioning 5.2
+import Nemo.KeepAlive 1.2
+
+import "Db.js" as Db
+import "Http.js" as Http
+import "Providers.js" as Providers
+import "../js/Geo.js" as Geo
+import "../js/Navigator.js" as Navigator
+import "../js/TileSources.js" as TileSources
+
+Item {
+    id: backend
+
+    // --- lifecycle / settings ------------------------------------------
+    property bool ready: false
+    property var settings: Db.DEFAULTS
+    readonly property var tileSource: TileSources.source(settings.tileSource, settings.customTileUrl)
+    readonly property bool voiceAvailable: typeof Speech !== "undefined" && Speech !== null && Speech.available
+    // Locale for router instructions and the geocoder ("fi-FI").
+    property string locale: Qt.locale().name.replace("_", "-")
+
+    // --- position ----------------------------------------------------------
+    property bool hasPosition: false
+    property real lat: settings.lastLat
+    property real lon: settings.lastLon
+    property real accuracy: -1
+    property real speed: -1
+    property real heading: NaN
+    readonly property bool positionActive: gps.active
+
+    // --- routing -----------------------------------------------------------
+    property var destination: null        // place the route goes to
+    property var route: null              // normalised route (Providers.md)
+    property bool routing: false
+    property string routeError: ""
+    property string routeProfile: settings.profile
+
+    // --- navigation ----------------------------------------------------------
+    property bool navigating: false
+    property var nav: null                // Navigator state (not bound)
+    property var snapshot: null           // Navigator snapshot: what UI shows
+    property string lastPrompt: ""
+    property int reroutes: 0
+    property real _lastReroute: 0
+
+    signal prompt(string text)
+    signal arrived()
+
+    // --- settings ------------------------------------------------------------
+    function setSetting(key, value) {
+        Db.set(key, value)
+        var s = {}
+        for (var k in settings) s[k] = settings[k]
+        s[key] = value
+        settings = s
+    }
+
+    function geocoderCfg() {
+        return Providers.config(Providers.GEOCODERS, settings.geocoder, settings.geocoderUrl)
+    }
+    function routerCfg() {
+        return Providers.config(Providers.ROUTERS, settings.router, settings.routerUrl)
+    }
+
+    // --- search --------------------------------------------------------------
+    // Returns a handle with cancel(); onOk(places), onErr(message).
+    function search(query, near, onOk, onErr) {
+        var cfg = geocoderCfg()
+        // A typed coordinate needs no server.
+        var c = Geo.parseCoordinates(query)
+        if (c) {
+            onOk([{ id: "coord:" + c.lat + "," + c.lon, name: Geo.formatCoordinates(c.lat, c.lon),
+                    label: qsTr("Coordinates"), lat: c.lat, lon: c.lon, bounds: null,
+                    category: "", address: {}, source: "coordinates" }])
+            return { cancel: function () {} }
+        }
+        return Providers.geocoder(settings.geocoder).search(cfg, query,
+            { near: near, limit: 20, lang: locale },
+            onOk, function (e) { if (onErr) onErr(e.message) })
+    }
+
+    function reverse(lat, lon, onOk) {
+        var cfg = geocoderCfg()
+        if (cfg.reverse === false) { onOk(null); return { cancel: function () {} } }
+        return Providers.geocoder(settings.geocoder).reverse(cfg, lat, lon, { lang: locale },
+            onOk, function () { onOk(null) })
+    }
+
+    function autocompletes() { return !!geocoderCfg().autocomplete }
+
+    // --- routing -------------------------------------------------------------
+    property var _routeReq: null
+
+    /*
+     * Route from the current position (or `from`) to `to`, optionally via
+     * `vias`. The result lands in `route`; onDone(ok) is optional.
+     */
+    function requestRoute(to, opts, onDone) {
+        opts = opts || {}
+        if (_routeReq) _routeReq.cancel()
+        var from = opts.from || (hasPosition ? { lat: lat, lon: lon } : null)
+        if (!from) {
+            routeError = qsTr("Waiting for position")
+            if (onDone) onDone(false)
+            return
+        }
+        if (opts.useHeading && !isNaN(heading) && speed > 1.5) from.heading = heading
+        var wps = [from].concat(opts.vias || []).concat([{ lat: to.lat, lon: to.lon }])
+        var profile = opts.profile || routeProfile
+        routing = true
+        routeError = ""
+        _routeReq = Providers.router(settings.router).route(routerCfg(), wps, {
+            profile: profile, lang: locale, units: settings.units,
+            avoid: { tolls: settings.avoidTolls, highways: settings.avoidHighways, ferries: settings.avoidFerries }
+        }, function (r) {
+            _routeReq = null
+            routing = false
+            var err = Providers.finishRoute(r)
+            if (err) {
+                routeError = qsTr("The router returned an unusable route") + " (" + err + ")"
+                if (onDone) onDone(false)
+                return
+            }
+            destination = to
+            routeProfile = profile
+            route = r
+            if (navigating) nav = Navigator.create(r, { profile: profile })
+            if (onDone) onDone(true)
+        }, function (e) {
+            _routeReq = null
+            routing = false
+            routeError = e.message || qsTr("Routing failed")
+            if (onDone) onDone(false)
+        })
+    }
+
+    function clearRoute() {
+        stopNavigation()
+        if (_routeReq) { _routeReq.cancel(); _routeReq = null }
+        routing = false
+        route = null
+        destination = null
+        routeError = ""
+    }
+
+    // --- navigation ------------------------------------------------------------
+    function startNavigation() {
+        if (!route) return
+        nav = Navigator.create(route, { profile: routeProfile })
+        snapshot = null
+        reroutes = 0
+        navigating = true
+        // The departure instruction is spoken together with whatever the
+        // first fix announces: two separate say() calls would cut the first
+        // one off ("Drive north…" interrupted by "In 600 m, turn right").
+        _pendingSpeech = [route.maneuvers[0].instruction || ""]
+        if (hasPosition) onFix({ lat: lat, lon: lon, accuracy: accuracy, speed: speed, heading: heading })
+        else _flushSpeech()
+    }
+
+    function stopNavigation() {
+        navigating = false
+        nav = null
+        snapshot = null
+        if (voiceAvailable) Speech.stop()
+    }
+
+    property var _pendingSpeech: []
+    function _flushSpeech() {
+        var parts = _pendingSpeech.filter(function (t) { return !!t })
+        _pendingSpeech = []
+        if (parts.length) say(parts.join(" "))
+    }
+
+    function say(text) {
+        lastPrompt = text
+        prompt(text)
+        if (settings.voice && voiceAvailable && text) Speech.say(text)
+    }
+
+    function fmtDistance(m) { return Geo.formatDistance(m, settings.units) }
+
+    /* Every position fix ends up here (from the GPS, or from a test). */
+    function onFix(fix) {
+        lat = fix.lat; lon = fix.lon
+        accuracy = fix.accuracy === undefined ? -1 : fix.accuracy
+        speed = fix.speed === undefined ? -1 : fix.speed
+        heading = fix.heading === undefined ? NaN : fix.heading
+        hasPosition = true
+        if (!navigating || !nav) return
+        var r = Navigator.update(nav, fix)
+        snapshot = r.snapshot
+        // At most one utterance per fix; see startNavigation().
+        var arrivedNow = false
+        for (var i = 0; i < r.events.length; i++) {
+            var ev = r.events[i]
+            if (ev.kind === "announce") {
+                _pendingSpeech.push(Navigator.spokenText(ev, fmtDistance))
+            } else if (ev.kind === "offroute") {
+                if (reroute()) _pendingSpeech.push(qsTr("Recalculating route"))
+            } else if (ev.kind === "arrived") {
+                _pendingSpeech.push(route.maneuvers[route.maneuvers.length - 1].verbalPre
+                                    || qsTr("You have arrived at your destination"))
+                arrivedNow = true
+            }
+        }
+        _flushSpeech()
+        if (arrivedNow) {
+            arrived()
+            stopNavigation()
+        }
+    }
+
+    /*
+     * New route from here, keeping the destination; at most one per 10 s.
+     * Returns whether a request was made (the caller announces it).
+     */
+    function reroute() {
+        var now = Date.now()
+        if (!destination || routing || now - _lastReroute < 10000) return false
+        _lastReroute = now
+        reroutes++
+        requestRoute(destination, { useHeading: true, profile: routeProfile })
+        return true
+    }
+
+    // --- GPS ------------------------------------------------------------------------
+    PositionSource {
+        id: gps
+        active: backend.ready && (Qt.application.active || backend.navigating)
+        updateInterval: 1000
+        preferredPositioningMethods: PositionSource.AllPositioningMethods
+        onPositionChanged: {
+            var p = position
+            if (!p.latitudeValid || !p.longitudeValid) return
+            backend.onFix({
+                lat: p.coordinate.latitude,
+                lon: p.coordinate.longitude,
+                accuracy: p.horizontalAccuracyValid ? p.horizontalAccuracy : -1,
+                speed: p.speedValid ? p.speed : -1,
+                heading: p.directionValid ? p.direction : NaN
+            })
+        }
+    }
+
+    // Screen on during navigation, only while SailMaps is in front.
+    DisplayBlanking {
+        preventBlanking: backend.navigating && backend.settings.keepScreenOn && Qt.application.active
+    }
+    // Keep the CPU (and so guidance) running with the screen off.
+    KeepAlive {
+        enabled: backend.navigating
+    }
+
+    // --- startup ----------------------------------------------------------------------
+    Component { id: timerComp; Timer { repeat: false } }
+    function _makeTimer(ms, cb) {
+        var t = timerComp.createObject(backend, { interval: ms })
+        t.triggered.connect(cb)
+        t.start()
+        return t
+    }
+
+    // Remember where the map was, for the next start.
+    function saveView(clat, clon, zoom) {
+        Db.set("lastLat", clat); Db.set("lastLon", clon); Db.set("lastZoom", zoom)
+    }
+
+    Component.onCompleted: {
+        Http.installTimerFactory(_makeTimer)
+        settings = Db.settings()
+        if (voiceAvailable) Speech.language = locale
+        ready = true
+    }
+}

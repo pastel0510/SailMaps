@@ -1,0 +1,31 @@
+[Desktop Entry]
+Type=Application
+X-Nemo-Application-Type=silica-qt5
+Icon=harbour-sailmaps
+Exec=harbour-sailmaps
+Name=SailMaps
+Comment=Maps, search and turn-by-turn navigation with OpenStreetMap
+Categories=Maps;Navigation;Utility;
+# geo: links (RFC 5870) from the browser, contacts and other apps arrive as
+# a command-line argument; main() forwards them to a running instance over
+# D-Bus (src/dbusservice.cpp) and MapPage shows the place.
+MimeType=x-scheme-handler/geo;
+
+# Sailjail sandbox. OrganizationName/ApplicationName decide the writable
+# directories (~/.local/share/<org>/<app>, ~/.cache/<org>/<app>) and the one
+# D-Bus name the app may own; they MUST match main() (tools/check-desktop.py).
+#   Internet - tiles, search, routing
+#   Location - GPS
+#   Audio    - spoken prompts (Chum build)
+# ExecDBus lets sailjaild generate the D-Bus activation file; Harbour
+# rejects a packaged one.
+[X-Sailjail]
+Permissions=Internet;Location;Audio
+OrganizationName=org.sailmaps
+ApplicationName=SailMaps
+ExecDBus=harbour-sailmaps
+
+# Bookmarks and settings into the system backup; the tile cache is not
+# worth backing up.
+[X-HarbourBackup]
+BackupPathList=.local/share/org.sailmaps/SailMaps/

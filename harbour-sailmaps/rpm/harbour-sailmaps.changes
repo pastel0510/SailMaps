@@ -1,0 +1,4 @@
+* Fri Dec 04 2026 SailMaps contributors <noreply@sailmaps.invalid> 0.1.0-1
+- First version: raster map, search (Photon, Nominatim, OSM Scout Server),
+  routing (Valhalla, OSRM, OSM Scout Server), turn-by-turn navigation with a
+  live cover, bookmarks.

@@ -1,0 +1,76 @@
+Name:       harbour-sailmaps
+Summary:    Maps, search and turn-by-turn navigation with OpenStreetMap
+Version:    0.1.0
+Release:    1
+Group:      Applications/Location
+License:    MIT
+URL:        https://github.com/pastel0510/SailMaps
+Source0:    %{name}-%{version}.tar.bz2
+
+# Do not change: altering Vendor breaks the SailfishOS update path.
+Vendor:     meego
+
+# Only names on Harbour's allowed_requires.conf (tools/check-harbour-requires.py).
+# Nemo.KeepAlive (DisplayBlanking, KeepAlive) ships in libkeepalive.
+Requires:   sailfishsilica-qt5 >= 0.10.9
+Requires:   qt5-qtpositioning
+Requires:   qml(QtPositioning)
+Requires:   libkeepalive
+
+BuildRequires:  pkgconfig(sailfishapp) >= 1.0.2
+BuildRequires:  pkgconfig(Qt5Core)
+BuildRequires:  pkgconfig(Qt5Qml)
+BuildRequires:  pkgconfig(Qt5Quick)
+BuildRequires:  pkgconfig(Qt5Network)
+BuildRequires:  pkgconfig(Qt5DBus)
+BuildRequires:  desktop-file-utils
+BuildRequires:  qt5-qttools-linguist
+
+# The %%description carries SailfishOS:Chum catalogue metadata behind
+# %%if 0%%{?_chum}, so one spec serves Harbour and Chum.
+%description
+SailMaps is a map and navigation app for Sailfish OS in the spirit of CoMaps:
+OpenStreetMap maps, place search, routes for car, bicycle and walking, and
+turn-by-turn guidance with a live cover.
+
+It is a native Silica application: it follows your ambience, and the cover
+shows the next turn while you navigate. Maps, search and routing work offline
+together with OSM Scout Server.
+
+%if 0%{?_chum}
+Title: SailMaps
+Type: desktop-application
+Categories:
+ - Maps
+ - Navigation
+ - Utility
+DeveloperName: SailMaps contributors
+Custom:
+  Repo: %{url}
+PackagerName: SailMaps contributors
+Url:
+  Homepage: %{url}
+  Bugtracker: %{url}/issues
+%endif
+
+%prep
+%setup -q -n %{name}-%{version}
+
+%build
+%qmake5 %{?sailmaps_chum:CONFIG+=chum}
+%make_build
+
+%install
+%qmake5_install
+desktop-file-install --delete-original \
+  --dir %{buildroot}%{_datadir}/applications \
+  %{buildroot}%{_datadir}/applications/*.desktop
+# mb2 leaves the binary unstripped; rpmlint and Harbour's validator flag it.
+%{__strip} %{buildroot}%{_bindir}/%{name}
+
+%files
+%defattr(-,root,root,-)
+%{_bindir}/%{name}
+%{_datadir}/%{name}
+%{_datadir}/applications/%{name}.desktop
+%{_datadir}/icons/hicolor/*/apps/%{name}.png

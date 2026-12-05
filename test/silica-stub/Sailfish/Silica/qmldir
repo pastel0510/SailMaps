@@ -17,6 +17,7 @@ module Sailfish.Silica
 plugin silicastub
 
 singleton Theme 1.0 Theme.qml
+singleton Clipboard 1.0 Clipboard.qml
 
 ApplicationWindow 1.0 ApplicationWindow.qml
 BackgroundItem 1.0 BackgroundItem.qml
@@ -28,6 +29,7 @@ CoverAction 1.0 CoverAction.qml
 CoverActionList 1.0 CoverActionList.qml
 CoverBackground 1.0 CoverBackground.qml
 CoverPlaceholder 1.0 CoverPlaceholder.qml
+DetailItem 1.0 DetailItem.qml
 Dialog 1.0 Dialog.qml
 DialogHeader 1.0 DialogHeader.qml
 IconButton 1.0 IconButton.qml

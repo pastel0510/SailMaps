@@ -39,6 +39,11 @@ def main():
         return 1
     perms = cp.get("X-Sailjail", "Permissions", fallback="").split(";")
     check("Internet" in perms, "Internet permission requested")
+    check("Location" in perms, "Location permission requested (GPS)")
+    allowed = set(l.strip() for l in open(os.path.join(HERE, "allowed_permissions.conf"))
+                  if l.strip() and not l.startswith("#"))
+    bad = [p for p in perms if p and p not in allowed]
+    check(not bad, "every permission is on Harbour's allowed_permissions.conf %s" % (bad or ""))
     org = cp.get("X-Sailjail", "OrganizationName", fallback="")
     name = cp.get("X-Sailjail", "ApplicationName", fallback="")
     check(bool(org) and bool(name), "OrganizationName and ApplicationName set")
