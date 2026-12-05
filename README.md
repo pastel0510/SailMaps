@@ -1,5 +1,13 @@
 # SailMaps
 
+> **AI usage notice.** Most of this project, including its code, build
+> scripts, tests and documentation, was written with an AI coding assistant
+> (Claude Code). Not all of it has been reviewed by a person. It is
+> checked by automated tests, linting, and Jolla's Harbour validator in CI
+> (docs/09-ci-and-release.md), but it has been run on a phone only a little.
+> Use it at your own risk, and do not rely on it alone to find your way
+> where that could be unsafe. Bug reports and reviews are welcome.
+
 A CoMaps-style maps and navigation app for Sailfish OS (Jolla phones), using
 OpenStreetMap data.
 
