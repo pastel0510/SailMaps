@@ -632,6 +632,16 @@ jobs:
       env:
         GH_TOKEN: ${{ github.token }}
       run: |
+        # A build of main that main has moved past is not released: GitHub
+        # refuses this token a new tag on a commit whose workflow files
+        # differ from main's, and the newer commit's own build releases it all.
+        if [ "$GITHUB_REF_TYPE" != tag ]; then
+          head=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [ "$head" != "$GITHUB_SHA" ]; then
+            echo "::notice::main has moved on to ${head::7}; its build publishes the release instead of $TAG."
+            exit 0
+          fi
+        fi
         shopt -s nullglob
         files=(RPMS/*.rpm RPMS/*.tar RPMS/SHA256SUMS)
         prerelease=

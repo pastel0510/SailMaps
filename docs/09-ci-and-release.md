@@ -70,7 +70,11 @@ and the spec passes it to the app, which shows it under About. With
   the RPMs for every architecture, the source of the bundled voice components
   (docs/07-licences.md), checksums and a signed build attestation. Its notes
   start with the AI usage notice from the top of README.md (the build fails
-  without it), then list the commits since the previous release. To install on a phone,
+  without it), then list the commits since the previous release.
+  If main has moved on by the time a build would publish, that build skips
+  its release and the newer commit's build publishes everything: GitHub
+  refuses the workflow a tag on a commit whose workflow files differ from
+  main's (this is what stopped v0.1.39). To install on a phone,
   download the aarch64 RPM from the newest release
   (<https://github.com/pastel0510/SailMaps/releases/latest>) and open it on
   the phone, or run `pkcon install-local` on it.
