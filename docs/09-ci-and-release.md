@@ -51,6 +51,15 @@ and the spec passes it to the app, which shows it under About. With
   build → Run workflow) on `main` publishes only if "Publish a release" is
   ticked.
 
+**Releases without the built-in voices.** A release that contains the voices
+must also carry their complete source (docs/07-licences.md). At the start of
+each build, `tools/voices/check-sources.sh` checks that every voice
+component's source can be fetched. If one cannot, the whole run builds,
+tests and releases without the voices: navigation prompts are shown but not
+spoken, and the release notes say so. The weekly update keeps an issue open
+about it. The voices come back by themselves in the first build after the
+source can be fetched again.
+
 The Harbour validator does not hold back a release: a rule that only the
 Harbour store applies should not stop a build for Chum or sideloading. Its
 result is in the run's summary.

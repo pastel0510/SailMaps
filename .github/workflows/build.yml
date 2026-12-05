@@ -24,6 +24,10 @@ on:
         description: The commit to build (update.yml's update commit)
         type: string
         required: true
+    outputs:
+      voices:
+        description: Whether the built-in voices were built ("false" while a component's source is missing)
+        value: ${{ jobs.voices-source.outputs.available }}
 
 permissions:
   contents: read
@@ -94,8 +98,38 @@ jobs:
   # Geo/Navigator, provider conformance against the mock server, MapView
   # pixel render, Backend end to end and page instantiation, plus the CoMaps
   # engine on CoMaps' test map and on a current map. No SDK needed.
+  # The built-in voices ship only while the source of every component in
+  # them can be fetched: each release that ships them must ship that source
+  # too (espeak-ng is GPL-3.0; tools/voices/source-bundle.sh). While one
+  # cannot, everything is built, tested and released without the voices,
+  # and the weekly update reports it (docs/06-voices.md).
+  voices-source:
+    name: Voice components' source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      available: ${{ steps.check.outputs.available }}
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        ref: ${{ inputs.ref }}
+
+    - id: check
+      run: |
+        if missing=$(tools/voices/check-sources.sh); then
+          echo "available=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "available=false" >> "$GITHUB_OUTPUT"
+          echo "$missing" | while read -r line; do
+            echo "::warning::built-in voices left out of this build: $line"
+          done
+          { echo "### Built-in voices left out"; echo; echo "The source of these components cannot be fetched:"; echo
+            echo "$missing" | sed 's/^/- /'; } >> "$GITHUB_STEP_SUMMARY"
+        fi
+
   test:
     name: Off-device tests
+    needs: voices-source
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -141,21 +175,25 @@ jobs:
     # built-in voice engine too. Cached until tools/voices changes.
     - name: sherpa-onnx (host), cached
       id: sherpa-host
+      if: needs.voices-source.outputs.available == 'true'
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/sherpa-host
         key: sherpa-host-${{ hashFiles('tools/voices/**') }}
 
     - name: Build sherpa-onnx (host)
-      if: steps.sherpa-host.outputs.cache-hit != 'true'
+      if: needs.voices-source.outputs.available == 'true' && steps.sherpa-host.outputs.cache-hit != 'true'
       run: tools/voices/fetch-sherpa.sh x86_64 "$HOME/sherpa-host" "$RUNNER_TEMP/voices-work"
 
     - name: Run the suite
       run: |
         export COMAPS_DIR="$HOME/comaps-host/prebuilt"
         export SAILMAPS_TEST_MWM="$COMAPS_DIR/test-maps/minsk-pass.mwm"
-        export SHERPA_DIR="$HOME/sherpa-host"
+        # Without it, the suite skips the built-in voice engine.
+        [ "$VOICES" != true ] || export SHERPA_DIR="$HOME/sherpa-host"
         ./test/run-tests.sh
+      env:
+        VOICES: ${{ needs.voices-source.outputs.available == 'true' }}
 
     # A real voice (run-tests.sh uses fakes), small "low" (~60 MB): the Chum
     # build's engine through the real Piper CLI, and the built-in engine
@@ -171,8 +209,12 @@ jobs:
         done
         PATH="$RUNNER_TEMP/piper/bin:$PATH" SAILMAPS_REAL_PIPER="$RUNNER_TEMP/voices" \
           QT_QPA_PLATFORM=offscreen ./test/speech/.build/tst_speech realPiper
-        SAILMAPS_REAL_PIPER="$RUNNER_TEMP/voices" \
-          QT_QPA_PLATFORM=offscreen ./test/voices/.build/tst_voices builtInRealVoice
+        if [ "$VOICES" = true ]; then
+          SAILMAPS_REAL_PIPER="$RUNNER_TEMP/voices" \
+            QT_QPA_PLATFORM=offscreen ./test/voices/.build/tst_voices builtInRealVoice
+        fi
+      env:
+        VOICES: ${{ needs.voices-source.outputs.available == 'true' }}
 
   # The app with the REAL Silica (Qt 5.6, SDK i486 target, software GL)
   # driven through a tour of its pages; screenshots are uploaded. Fails on
@@ -268,6 +310,8 @@ jobs:
   # built-in voices. Cached until tools/voices or the SDK release change.
   voices-core:
     name: sherpa-onnx aarch64
+    needs: voices-source
+    if: needs.voices-source.outputs.available == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -312,7 +356,9 @@ jobs:
 
   build:
     name: Build ${{ matrix.arch }}
-    needs: [version, comaps-core, voices-core]
+    needs: [version, voices-source, comaps-core, voices-core]
+    # voices-core is skipped while the voices are left out.
+    if: ${{ !cancelled() && needs.version.result == 'success' && needs.comaps-core.result == 'success' && (needs.voices-core.result == 'success' || needs.voices-core.result == 'skipped') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -357,13 +403,13 @@ jobs:
     # Piper voices inside the app (CONFIG+=voices, which the spec turns on
     # when sherpa-prebuilt is present). aarch64 only (voices-core).
     - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-      if: matrix.arch == 'aarch64'
+      if: matrix.arch == 'aarch64' && needs.voices-source.outputs.available == 'true'
       with:
         name: sherpa-aarch64
         path: sherpa
 
     - name: Unpack sherpa-onnx
-      if: matrix.arch == 'aarch64'
+      if: matrix.arch == 'aarch64' && needs.voices-source.outputs.available == 'true'
       run: |
         mkdir harbour-sailmaps/sherpa-prebuilt
         tar xzf sherpa/sherpa-aarch64.tar.gz -C harbour-sailmaps/sherpa-prebuilt
@@ -401,6 +447,7 @@ jobs:
   harbour-validate:
     name: Harbour validator ${{ matrix.arch }}
     needs: build
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
@@ -441,8 +488,8 @@ jobs:
 
   publish:
     name: Publish the release
-    needs: [version, test, build]
-    if: needs.version.outputs.publish == 'true'
+    needs: [version, voices-source, test, build]
+    if: ${{ !cancelled() && needs.version.outputs.publish == 'true' && needs.test.result == 'success' && needs.build.result == 'success' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write      # create the release
@@ -476,11 +523,13 @@ jobs:
     # in binary form: their complete source, with that of every component
     # built with them, goes with each release (tools/voices/source-bundle.sh).
     - name: Source of the bundled voice components
+      if: needs.voices-source.outputs.available == 'true'
       run: tools/voices/source-bundle.sh RPMS "$RUNNER_TEMP/voices-sources"
 
     - name: Checksums
       run: |
         cd RPMS
+        shopt -s nullglob   # no .tar while the voices are left out
         sha256sum -- *.rpm *.tar > SHA256SUMS
         cat SHA256SUMS
 
@@ -509,12 +558,24 @@ jobs:
             echo "Install the RPM for your device: aarch64 for the Jolla Phone (2026) and Xperia 10 III/IV/V, armv7hl for older phones."
           } > notes.md
         fi
+        if [ "$VOICES" != true ]; then
+          { echo
+            echo "**No built-in voices in this build.** The source of a component they contain cannot be"
+            echo "fetched upstream at the moment, and they ship only together with their source. Navigation"
+            echo "prompts are shown on screen but not spoken. The voices come back automatically in the"
+            echo "first build after the source is available again."
+          } >> notes.md
+        fi
         cat notes.md
+      env:
+        VOICES: ${{ needs.voices-source.outputs.available == 'true' }}
 
     - name: Create the release
       env:
         GH_TOKEN: ${{ github.token }}
       run: |
+        shopt -s nullglob
+        files=(RPMS/*.rpm RPMS/*.tar RPMS/SHA256SUMS)
         prerelease=
         case "$TAG" in *-*) prerelease=--prerelease ;; esac
         # A tag exists already; main's release creates its tag on this commit.
@@ -524,9 +585,9 @@ jobs:
           # A re-run replaces the release's files.
           gh release view "$TAG" --json assets --jq '.assets[].name' |
             while read -r asset; do gh release delete-asset "$TAG" "$asset" -y; done
-          gh release upload "$TAG" RPMS/*.rpm RPMS/*.tar RPMS/SHA256SUMS
+          gh release upload "$TAG" "${files[@]}"
           gh release edit "$TAG" --notes-file notes.md
         else
-          gh release create "$TAG" RPMS/*.rpm RPMS/*.tar RPMS/SHA256SUMS \
+          gh release create "$TAG" "${files[@]}" \
             --title "SailMaps ${TAG#v}" --notes-file notes.md $target $prerelease
         fi

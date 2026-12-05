@@ -165,6 +165,11 @@ has the details.
   `tools/voices/source-bundle.sh` archives that source, and each release
   publishes the archive next to the RPMs.
 - Builds without voices contain no GPL code.
+- If any component's source cannot be fetched at its pin
+  (`tools/voices/check-sources.sh`), CI builds and releases without the
+  voices until it can. This happened in December 2026: microsoft/onnxruntime
+  could not be fetched publicly, so releases went out without voices
+  ([09-ci-and-release.md](09-ci-and-release.md)).
 
 Piper voices carry their own licences (most are CC-BY or public domain; some
 are non-commercial). The app downloads them on the user's request, with

@@ -9,9 +9,10 @@
 #      download is caught within a week;
 #   3. if anything moved and everything passed, puts the update on main and
 #      runs build.yml there, which publishes it as the next release;
-#   4. opens (or updates) an issue when something failed or a held
-#      component fell out of the six-month window, and closes it once a
-#      week passes cleanly.
+#   4. opens (or updates) an issue when something failed, a held component
+#      fell out of the six-month window, or the built-in voices are left out
+#      for want of a component's source, and closes it once a week passes
+#      cleanly.
 #
 # GitHub Actions themselves are updated by Dependabot (.github/dependabot.yml).
 name: Weekly component update
@@ -140,6 +141,7 @@ jobs:
         LAND: ${{ needs.land.result }}
         CHANGED: ${{ needs.update.outputs.changed }}
         STALE: ${{ needs.update.outputs.stale }}
+        VOICES: ${{ needs.build.outputs.voices }}
       run: |
         title="Weekly component update needs attention"
         run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
@@ -149,7 +151,7 @@ jobs:
         [ "$UPDATE" = success ] || failed="updating the pins: $UPDATE"
         [ -n "$failed" ] || [ "$BUILD" = success ] || failed="building and testing: $BUILD (the update was not put on main)"
         [ -n "$failed" ] || [ "$CHANGED" != true ] || [ "$LAND" = success ] || failed="putting the update on main: $LAND"
-        if [ -z "$failed" ] && [ "$STALE" != true ]; then
+        if [ -z "$failed" ] && [ "$STALE" != true ] && [ "$VOICES" != false ]; then
           if [ -n "$issue" ]; then
             gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$issue/comments" -f body="Passed cleanly in $run."
             gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$issue" -f state=closed -f state_reason=completed
@@ -160,6 +162,12 @@ jobs:
           echo "The weekly component update ($run):"
           echo
           if [ -n "$failed" ]; then echo "- **Failed** at $failed."; fi
+          if [ "$VOICES" = false ]; then
+            echo "- **The built-in voices are left out of the releases:** the source of a component"
+            echo "  in them cannot be fetched (the run's \"Voice components' source\" job names it)."
+            echo "  They come back by themselves once it can; or move the pin in"
+            echo "  tools/voices/components.txt to a ref whose source is public."
+          fi
           if [ "$STALE" = true ]; then
             echo "- Some components are older than six months while a newer release exists,"
             echo "  and the update may not move them (tools/update-rules.txt, or a GitHub Action"
