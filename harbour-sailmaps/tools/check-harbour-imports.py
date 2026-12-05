@@ -46,6 +46,11 @@ def main():
 
     for root, dirs, names in os.walk(qmldir):
         dirs.sort()
+        # qml/chum/ is for the SailfishOS:Chum build only; the spec removes
+        # it from the Harbour package (rpmvalidation checks the real RPM).
+        if os.path.abspath(root) == os.path.abspath(qmldir) and "chum" in dirs:
+            dirs.remove("chum")
+            print("Skipped qml/chum/ (not in the Harbour package).")
         for name in sorted(names):
             if not name.endswith((".qml", ".js")):
                 continue

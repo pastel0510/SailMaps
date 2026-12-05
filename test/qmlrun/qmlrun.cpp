@@ -62,6 +62,9 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty(QStringLiteral("NetControl"), &net);
     engine.rootContext()->setContextProperty(QStringLiteral("appVersion"), QStringLiteral("test"));
     engine.rootContext()->setContextProperty(QStringLiteral("chumBuild"), false);
+    // QMLRUN_VECTOR=1: as a Chum build with the MapLibre plugin (stubbed).
+    engine.rootContext()->setContextProperty(QStringLiteral("vectorMapsAvailable"),
+                                             qgetenv("QMLRUN_VECTOR") == "1");
 
     QQmlComponent component(&engine, QUrl::fromLocalFile(QString::fromLocal8Bit(argv[1])));
     if (component.isError()) {

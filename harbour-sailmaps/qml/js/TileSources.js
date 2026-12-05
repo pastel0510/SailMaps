@@ -53,16 +53,47 @@ var SOURCES = {
     }
 }
 
+/*
+ * Vector styles (`vector: true`): drawn by MapLibre through the mapbox-gl-qml
+ * plugin, only in the Chum build and only when the plugin is installed
+ * (MapView.vectorSupported). `style` is a MapLibre style URL.
+ */
+var VECTOR = {
+    openfreemap: {
+        // No key, no request limits; offline downloads only in small areas
+        // (OpenFreeMap terms), so no bulk.
+        name: "OpenFreeMap Liberty (vector)",
+        style: "https://tiles.openfreemap.org/styles/liberty",
+        vector: true,
+        minZoom: 0, maxZoom: 20,
+        attribution: "© OpenMapTiles © OpenStreetMap contributors",
+        bulk: false
+    },
+    "osmscout-vector": {
+        name: "OSM Scout Server (offline, vector)",
+        style: "http://127.0.0.1:8553/v1/mbgl/style?style=osmbright",
+        vector: true,
+        minZoom: 0, maxZoom: 20,
+        attribution: "© OpenStreetMap contributors · OSM Scout Server",
+        bulk: true,
+        local: true
+    }
+}
+
 var DEFAULT = "osm"
 
 function source(id, customUrl) {
     if (id === "custom" && customUrl)
         return { name: "Custom", url: customUrl, minZoom: 0, maxZoom: 20,
                  attribution: "© OpenStreetMap contributors", bulk: false, retina: false }
-    return SOURCES[id] || SOURCES[DEFAULT]
+    return SOURCES[id] || VECTOR[id] || SOURCES[DEFAULT]
 }
 
-function ids() { return Object.keys(SOURCES) }
+/* Source ids for the settings menu; vector ones only when they can be drawn. */
+function ids(withVector) {
+    var r = Object.keys(SOURCES)
+    return withVector ? r.concat(Object.keys(VECTOR)) : r
+}
 
 /* The concrete URL of one tile. x is wrapped into range here. */
 function tileUrl(src, z, x, y, hiDpi) {

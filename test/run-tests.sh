@@ -125,6 +125,7 @@ group "Geo / Polyline / Navigator"    "$QML_BIN" -platform offscreen "$HERE/qml/
 group "Provider conformance"          "$QML_BIN" -platform offscreen "$HERE/qml/tst_providers.qml"
 group "MapView render"                mapview
 group "qmlrun build"                  build "$HERE/qmlrun" qmlrun.pro
+group "Vector maps (Chum)"            env QMLRUN_VECTOR=1 "$HERE/qmlrun/.build/qmlrun" "$HERE/qml/tst_vector.qml" "$HERE/silica-stub"
 group "Backend end to end"            "$HERE/qmlrun/.build/qmlrun" "$HERE/qml/tst_backend.qml" "$HERE/silica-stub"
 group "pageload build"                build "$HERE/pageload" pageload.pro
 group "Page instantiation"            "$HERE/pageload/.build/pageload" "$ROOT"

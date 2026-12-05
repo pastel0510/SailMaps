@@ -29,7 +29,7 @@ Page {
             ComboBox {
                 id: tiles
                 label: qsTr("Map style")
-                readonly property var ids: TileSources.ids().concat(["custom"])
+                readonly property var ids: TileSources.ids(typeof vectorMapsAvailable !== "undefined" && vectorMapsAvailable).concat(["custom"])
                 currentIndex: Math.max(0, ids.indexOf(page.s.tileSource))
                 menu: ContextMenu {
                     Repeater {
@@ -38,7 +38,7 @@ Page {
                     }
                 }
                 onCurrentIndexChanged: if (ids[currentIndex] !== page.s.tileSource) Backend.setSetting("tileSource", ids[currentIndex])
-                description: page.s.tileSource === "osmscout"
+                description: page.s.tileSource === "osmscout" || page.s.tileSource === "osmscout-vector"
                              ? qsTr("Needs OSM Scout Server running, with maps downloaded in it")
                              : qsTr("Online. Tiles you have seen stay cached for offline use")
             }

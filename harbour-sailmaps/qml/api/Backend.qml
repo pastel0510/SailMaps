@@ -30,7 +30,12 @@ Item {
     // --- lifecycle / settings ------------------------------------------
     property bool ready: false
     property var settings: Db.DEFAULTS
-    readonly property var tileSource: TileSources.source(settings.tileSource, settings.customTileUrl)
+    // A vector style saved earlier falls back to raster if the plugin is gone.
+    readonly property bool vectorMaps: typeof vectorMapsAvailable !== "undefined" && !!vectorMapsAvailable
+    readonly property var tileSource: {
+        var s = TileSources.source(settings.tileSource, settings.customTileUrl)
+        return s.vector && !vectorMaps ? TileSources.source(TileSources.DEFAULT) : s
+    }
     readonly property bool voiceAvailable: typeof Speech !== "undefined" && Speech !== null && Speech.available
     // Locale for router instructions and the geocoder ("fi-FI").
     property string locale: Qt.locale().name.replace("_", "-")

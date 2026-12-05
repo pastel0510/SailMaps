@@ -19,6 +19,8 @@
 #include "networkfactory.h"
 #include "speech.h"
 
+#include <QFile>
+
 int main(int argc, char *argv[])
 {
     QScopedPointer<QGuiApplication> app(SailfishApp::application(argc, argv));
@@ -52,8 +54,17 @@ int main(int argc, char *argv[])
     ctx->setContextProperty(QStringLiteral("appVersion"), QStringLiteral(SAILMAPS_VERSION));
 #ifdef SAILMAPS_CHUM
     ctx->setContextProperty(QStringLiteral("chumBuild"), true);
+    // Vector maps need rinigus' MapLibre plugin (mapboxgl-qml in Chum); it
+    // is optional, so look for it rather than failing to load the map.
+    bool vectorMaps = false;
+    for (const QString &dir : view->engine()->importPathList())
+        vectorMaps = vectorMaps || QFile::exists(dir + QStringLiteral("/MapboxMap/qmldir"));
+    ctx->setContextProperty(QStringLiteral("vectorMapsAvailable"), vectorMaps);
 #else
     ctx->setContextProperty(QStringLiteral("chumBuild"), false);
+    // Harbour: MapboxMap is not on the QML allowlist and qml/chum/ is not
+    // packaged.
+    ctx->setContextProperty(QStringLiteral("vectorMapsAvailable"), false);
 #endif
 
     view->setSource(SailfishApp::pathToMainQml());

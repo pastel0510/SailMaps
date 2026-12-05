@@ -5,8 +5,12 @@
  * allowlisted, but which geoservice plugins a phone has installed is not
  * something an app can rely on, and 5.6 predates vector maps anyway. This
  * item needs nothing beyond QtQuick, so it works in a Harbour build with any
- * XYZ tile source, online or OSM Scout Server's on the phone. A vector
- * renderer is the next phase (docs/02-architecture.md).
+ * XYZ tile source, online or OSM Scout Server's on the phone.
+ *
+ * Vector sources (`source.vector`, Chum build with the MapLibre plugin
+ * installed): the base map is painted by ../chum/VectorLayer.qml instead of
+ * tiles, slaved to this item's view state; gestures, coordinate maths and
+ * overlays are unchanged (docs/04-vector-maps.md).
  *
  * Model:
  *   centre (lat, lon), zoom (fractional), bearing (degrees the map is turned:
@@ -34,6 +38,9 @@ Item {
     // Silica's Theme.pixelRatio (2.0 on the Jolla Phone); pages pass it in.
     property real pixelRatio: 1
     property var source: TileSources.source("osm")
+    // A vector source is drawn only where main() found the plugin.
+    readonly property bool vector: !!(source && source.vector) && vectorSupported
+    readonly property bool vectorSupported: typeof vectorMapsAvailable !== "undefined" && !!vectorMapsAvailable
 
     // Where the map centre sits on screen, as a fraction of the height.
     // Navigation pushes it down so more of the road ahead is visible.
@@ -144,7 +151,13 @@ Item {
     property var _byKey: ({})
 
     function updateTiles() {
-        if (width <= 0 || height <= 0 || !source) return
+        // From the source, not `vector`: inside onSourceChanged that binding
+        // may not have been re-evaluated yet.
+        if (source && source.vector && vectorSupported) {
+            if (tiles.count) { tiles.clear(); _byKey = {}; _level = -1 }
+            return
+        }
+        if (width <= 0 || height <= 0 || !source || source.vector) return
         var want = TileSources.visibleTiles(source, zoom, c0, k, _diag / 2 + 32)
         var level = want.length ? want[0].z : _level
         var wanted = {}
@@ -178,6 +191,7 @@ Item {
 
     // For tests and diagnostics.
     function _tileCount() { return tiles.count }
+    function _vectorItem() { return vectorLoader.item }
     function _tileItem(i) { return tileRepeater.itemAt(i) }
     function _readyCount() {
         var n = 0
@@ -205,6 +219,15 @@ Item {
     onWidthChanged: tileTick.start()
     onHeightChanged: tileTick.start()
     onSourceChanged: reloadTiles()
+    onVectorChanged: reloadTiles()
+
+    Loader {
+        id: vectorLoader
+        anchors.fill: parent
+        active: map.vector
+        source: active ? Qt.resolvedUrl("../chum/VectorLayer.qml") : ""
+        onLoaded: item.view = map
+    }
 
     Item {
         id: mapLayer

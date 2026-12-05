@@ -149,10 +149,12 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty(QStringLiteral("Speech"), &speech);
     engine.rootContext()->setContextProperty(QStringLiteral("appVersion"), QStringLiteral("test"));
     engine.rootContext()->setContextProperty(QStringLiteral("chumBuild"), false);
+    engine.rootContext()->setContextProperty(QStringLiteral("vectorMapsAvailable"), false);
 
     QStringList files;
+    // chum/ too: its MapboxMap import resolves to the stub (silica-stub/).
     const QStringList dirs = { QStringLiteral("pages"), QStringLiteral("cover"),
-                               QStringLiteral("components"), QString() };
+                               QStringLiteral("components"), QStringLiteral("chum"), QString() };
     for (const QString &d : dirs) {
         QDir dir(d.isEmpty() ? qmlRoot : qmlRoot + QLatin1Char('/') + d);
         for (const QString &f : dir.entryList(QStringList() << QStringLiteral("*.qml"), QDir::Files, QDir::Name))

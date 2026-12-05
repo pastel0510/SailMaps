@@ -67,6 +67,11 @@ Url:
 desktop-file-install --delete-original \
   --dir %{buildroot}%{_datadir}/applications \
   %{buildroot}%{_datadir}/applications/*.desktop
+# qml/chum/ needs plugins Harbour does not allow (MapboxMap); only the Chum
+# build ships it.
+%if 0%{!?sailmaps_chum:1}
+rm -rf %{buildroot}%{_datadir}/%{name}/qml/chum
+%endif
 # mb2 leaves the binary unstripped; rpmlint and Harbour's validator flag it.
 %{__strip} %{buildroot}%{_bindir}/%{name}
 
