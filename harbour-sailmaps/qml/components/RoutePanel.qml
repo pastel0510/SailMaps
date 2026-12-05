@@ -62,7 +62,9 @@ Rectangle {
                          { id: "foot", label: qsTr("Walk") } ]
                 delegate: Button {
                     text: modelData.label
-                    preferredWidth: (content.width - 2 * Theme.paddingSmall) / 3
+                    // An explicit width: Silica's Button does not stretch to
+                    // preferredWidth (seen with the real Silica, test/silica-run).
+                    width: (content.width - 2 * Theme.paddingSmall) / 3
                     // The chosen mode in the ambience highlight colour.
                     color: Backend.routeProfile === modelData.id ? Theme.highlightColor : Theme.primaryColor
                     onClicked: if (Backend.routeProfile !== modelData.id) panel.profileRequested(modelData.id)
@@ -73,11 +75,13 @@ Rectangle {
         Row {
             spacing: Theme.paddingMedium
             Button {
+                width: (content.width - Theme.paddingMedium) / 2
                 text: qsTr("Start")
                 enabled: !!panel.route && !Backend.routing
                 onClicked: panel.startRequested()
             }
             Button {
+                width: (content.width - Theme.paddingMedium) / 2
                 text: qsTr("Steps")
                 enabled: !!panel.route
                 onClicked: panel.stepsRequested()

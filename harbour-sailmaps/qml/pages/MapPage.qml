@@ -44,9 +44,18 @@ Page {
         if (b) map.fitBounds(b, Theme.itemSizeLarge * 1.5)
     }
 
+    // The whole route and its destination pin, above the route panel.
+    function showRoute() {
+        if (!Backend.route) return
+        var r = Backend.route.bounds, d = Backend.destination
+        var b = d ? Geo.boundsOf([{ lat: r.north, lon: r.west }, { lat: r.south, lon: r.east }, d]) : r
+        // Pins stand above their point: keep a pin's height clear at the top.
+        map.fitBounds(b, Theme.itemSizeLarge, { top: Theme.itemSizeLarge, bottom: routePanel.height })
+    }
+
     function routeTo(p) {
         Backend.requestRoute(p, {}, function (ok) {
-            if (ok) { place = null; resultPins = []; map.fitBounds(Backend.route.bounds, Theme.itemSizeLarge * 1.5) }
+            if (ok) { place = null; resultPins = []; showRoute() }
         })
     }
 
@@ -62,6 +71,9 @@ Page {
         pixelRatio: Theme.pixelRatio
         source: Backend.tileSource
         centerYFraction: page.navigating ? 0.7 : 0.5
+        attributionMargin: placePanel.visible ? placePanel.height
+                         : routePanel.visible ? routePanel.height
+                         : navBar.visible ? navBar.height : 0
         // Start where the map was left (set once, not bound: a binding
         // would snap back whenever any setting changes).
         Component.onCompleted: {
@@ -241,6 +253,7 @@ Page {
 
     // A place: name, distance, and what to do with it.
     PlacePanel {
+        id: placePanel
         visible: !!page.place && !page.navigating
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
         place: page.place
@@ -251,6 +264,7 @@ Page {
 
     // Route preview: profile, summary, start.
     RoutePanel {
+        id: routePanel
         visible: page.previewing && !page.place
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
         onStartRequested: { page.follow = true; Backend.startNavigation(); page._followTick() }
@@ -265,6 +279,7 @@ Page {
 
     // Navigating: what is left, and stop.
     NavigationBar {
+        id: navBar
         visible: page.navigating
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
         snapshot: Backend.snapshot

@@ -13,6 +13,7 @@
  * Every QML warning is printed; the exit code is the number of warnings that
  * are not on the ignore list (see run.sh), so new ones fail the run.
  */
+#include <QColor>
 #include <QFile>
 #include <QGuiApplication>
 #include <QJsonArray>
@@ -88,6 +89,9 @@ int main(int argc, char *argv[])
     ctx->setContextProperty(QStringLiteral("Speech"), &speech);
     ctx->setContextProperty(QStringLiteral("appVersion"), QStringLiteral(SAILMAPS_VERSION));
     ctx->setContextProperty(QStringLiteral("chumBuild"), false);
+    // On a phone, Silica pages are transparent over the ambience wallpaper,
+    // which lipstick draws; there is none here, so stand in a dark one.
+    view->setColor(QColor(QStringLiteral("#1b2a33")));
     view->setSource(QUrl::fromLocalFile(QString::fromLocal8Bit(argv[1])));
     if (!view->rootObject())
         return 2;

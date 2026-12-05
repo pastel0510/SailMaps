@@ -31,3 +31,19 @@ device or the SDK emulator.
 `mock_server.py <port>` answers the services' real request shapes. It records
 each call (path, query, body, User-Agent) at `/__calls`; `/__reset` clears
 them; `/slow` never answers, for timeout tests.
+
+## With the real Silica (`silica-run/`)
+
+`test/silica-run/run.sh <outdir>` runs the app with Sailfish's own Silica
+and Qt 5.6 inside the Sailfish SDK's i486 target, rendering with Mesa's
+software GL into a headless Weston 9 (the last Weston with `wl_shell`, which
+Qt 5.6 needs). It drives a tour of the screens (`tour.json`: evaluate JS in
+the app, wait, screenshot) against the mock server, and fails on a failed
+step or any QML warning. It needs docker and network for the SDK container.
+CI runs it on every push; the screenshots are uploaded and also printed into
+the job log as a base64 tarball (see the workflow for how to decode it).
+
+What it found that the stub could not: Silica's `Button` does not stretch to
+`preferredWidth`, so the route panel's mode buttons came out narrower than
+the row; and route previews and the map attribution needed to account for
+the bottom panels.

@@ -127,6 +127,34 @@ Window {
         near("antimeridian: drawn the short way round (east)", wrap.x, expect, 1)
         map.setCenter(60.1690, 24.9370)
 
+        // fitBounds with a panel over the bottom: the bounds land inside the
+        // uncovered area, centred in it, at any bearing.
+        var bb = { north: 60.1750, south: 60.1600, west: 24.9300, east: 24.9500 }
+        var fits = [0, 30]
+        for (var f = 0; f < fits.length; f++) {
+            map.bearing = fits[f]
+            map.fitBounds(bb, 20, { top: 40, bottom: 300 })
+            var corners = [[bb.north, bb.west], [bb.north, bb.east], [bb.south, bb.west], [bb.south, bb.east]]
+            var inside = true, minY = 1e9, maxY = -1e9
+            for (var q = 0; q < 4; q++) {
+                var cp = map.coordinateToPoint(corners[q][0], corners[q][1])
+                if (fits[f] === 0 && (cp.x < 20 - 0.5 || cp.x > map.width - 20 + 0.5 || cp.y < 60 - 0.5 || cp.y > map.height - 320 + 0.5)) inside = false
+                minY = Math.min(minY, cp.y); maxY = Math.max(maxY, cp.y)
+            }
+            if (fits[f] === 0) {
+                ok("fitBounds: all corners above the panel and inside the padding", inside)
+                near("fitBounds: centred in the uncovered area", (minY + maxY) / 2, 40 + (map.height - 340) / 2, 1)
+            } else {
+                var mid = map.coordinateToPoint(Geo.unproject((Geo.project(bb.north, bb.west, 0, 256).x + Geo.project(bb.south, bb.east, 0, 256).x) / 2,
+                                                              (Geo.project(bb.north, bb.west, 0, 256).y + Geo.project(bb.south, bb.east, 0, 256).y) / 2, 0, 256).lat,
+                                                 (bb.west + bb.east) / 2)
+                near("fitBounds rotated: middle of the bounds at the middle of the uncovered area", mid.y, 40 + (map.height - 340) / 2, 1)
+            }
+        }
+        map.bearing = 0
+        map.zoom = 15
+        map.setCenter(60.1690, 24.9370)
+
         // Tile bookkeeping: a small pan adds a few tiles, never reloads all.
         map.updateTiles()
         var countBefore = map._tileCount()

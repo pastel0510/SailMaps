@@ -116,12 +116,23 @@ Item {
         panBy(x - after.x, y - after.y)
     }
 
-    function fitBounds(b, padding) {
+    /*
+     * Show bounds b with `padding` around it, inside the part of the view not
+     * covered by panels: insets { top, bottom, left, right } in pixels.
+     */
+    function fitBounds(b, padding, insets) {
         if (!b) return
-        var z = Geo.zoomToFit(b, width / pixelRatio, height / pixelRatio,
-                              (padding || 0) / pixelRatio, 256, minZoom, maxZoom)
-        zoom = z
-        setCenter((b.north + b.south) / 2, (b.east + b.west) / 2)
+        var ins = insets || {}
+        var t = ins.top || 0, btm = ins.bottom || 0, l = ins.left || 0, r = ins.right || 0
+        var w = Math.max(1, width - l - r), h = Math.max(1, height - t - btm)
+        zoom = Geo.zoomToFit(b, w / pixelRatio, h / pixelRatio,
+                             (padding || 0) / pixelRatio, 256, minZoom, maxZoom)
+        // The middle in projected space (not in degrees), placed at the
+        // middle of the uncovered area.
+        var a = Geo.project(b.north, b.west, 0, 256), c = Geo.project(b.south, b.east, 0, 256)
+        var mid = Geo.unproject((a.x + c.x) / 2, (a.y + c.y) / 2, 0, 256)
+        setCenter(mid.lat, mid.lon)
+        panBy(l + w / 2 - _cx, t + h / 2 - _cy)
     }
 
     // Animated recentring (search result, "my position").
@@ -350,8 +361,12 @@ Item {
     }
 
     // --- attribution (required by every source's licence) ---------------------
+    // Panels over the map's bottom edge set this so the attribution, which
+    // the tile providers require to be visible, stays above them.
+    property real attributionMargin: 0
+
     Rectangle {
-        anchors { right: parent.right; bottom: parent.bottom }
+        anchors { right: parent.right; bottom: parent.bottom; bottomMargin: map.attributionMargin }
         width: attribution.implicitWidth + 8 * map.pixelRatio
         height: attribution.implicitHeight + 4 * map.pixelRatio
         color: Qt.rgba(1, 1, 1, 0.6)
