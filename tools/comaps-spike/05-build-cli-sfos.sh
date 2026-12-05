@@ -11,10 +11,10 @@ set -e
 T=SailfishOS-5.2.0.15-$ARCH
 cd /home/mersdk/workspace
 B=/home/mersdk/workspace/build-sfos-$ARCH
-sb2 -t \$T env LTO=' ' \
+sb2 -t \$T env LTO=' ' CLI_FLAGS=\"$( [ "$ARCH" = armv7hl ] && echo -D_FILE_OFFSET_BITS=64 )\" \
   QTINC=\"\$(sb2 -t \$T pkg-config --cflags Qt5Core Qt5Network)\" \
   QTLIB=\"\$(sb2 -t \$T pkg-config --libs Qt5Core Qt5Network)\" \
-  EXTRA_LIBS=\"\$B/3party/icu/libicui18n.a \$B/3party/icu/libicuuc.a -lz -ldl\" \
+  EXTRA_LIBS=\"-Wl,--start-group \$B/3party/icu/libicui18n.a \$B/3party/icu/libicuuc.a -Wl,--end-group -lz -ldl\" \
   bash /home/mersdk/spike-scripts/03-build-cli.sh /home/mersdk/workspace build-sfos-$ARCH
 sb2 -t \$T strip -o \$B/comaps_cli.stripped \$B/comaps_cli
 ls -l \$B/comaps_cli \$B/comaps_cli.stripped
