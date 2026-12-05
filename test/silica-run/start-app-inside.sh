@@ -18,7 +18,8 @@ rc=0
 timeout "$START_SECONDS" sb2 -t $T /usr/bin/harbour-sailmaps > ~/out/app.log 2>&1 || rc=$?
 cat ~/out/app.log
 # 124: still running when the timeout stopped it, which is what should happen.
-if [ $rc -ne 124 ] || grep -qE 'signal [0-9]|core dumped|is not a type|is not installed' ~/out/app.log; then
+# sb2 reports how the app ended; signal 15 is timeout's own SIGTERM.
+if [ $rc -ne 124 ] || grep -E 'signal [0-9]+|core dumped|is not a type|is not installed' ~/out/app.log | grep -qv 'signal 15$'; then
     echo "harbour-sailmaps did not keep running (exit $rc)"
     if sb2 -t $T which gdb >/dev/null 2>&1; then
         timeout 120 sb2 -t $T gdb -q -batch -ex run -ex 'bt 40' --args /usr/bin/harbour-sailmaps 2>&1 | tail -60

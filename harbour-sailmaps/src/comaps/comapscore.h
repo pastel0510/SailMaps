@@ -64,9 +64,13 @@ public:
      * ~/.config/CoMaps). Sets LANG to C.UTF-8 when it is empty: CoMaps'
      * search crashes without a locale.
      */
-    static void PrepareEnvironment(const std::string &resourcesDir,
+    // Returns false, with the reason in error, if CoMaps' Platform could
+    // not be set up (it throws, e.g. when it cannot create its directory).
+    // Call it before other threads run: it sets environment variables.
+    static bool PrepareEnvironment(const std::string &resourcesDir,
                                    const std::string &mapsDir,
-                                   const std::string &configDir);
+                                   const std::string &configDir,
+                                   std::string &error);
 
     Core();
     ~Core();

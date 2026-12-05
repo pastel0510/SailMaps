@@ -12,9 +12,10 @@ export PYTHONPATH=$HERE/shims/pyshim
 cmake -S "$WORK/src" -B "$WORK/build-host" -G Ninja -DCMAKE_BUILD_TYPE=Release -DSAILFISH=ON \
   -DSKIP_QT_GUI=ON -DSKIP_TESTS=ON -DSKIP_TOOLS=ON -DUSE_CCACHE=OFF \
   -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+  -DCMAKE_CXX_FLAGS=-DGOOGLE_PROTOBUF_NO_THREADLOCAL \
   -DCMAKE_PREFIX_PATH="$HERE/shims/qt6-shim" -DQt6_DIR="$HERE/shims/qt6-shim/Qt6"
 cmake --build "$WORK/build-host" -j"$(nproc)" --target routing search storage
-"$HERE/package.sh" "$WORK/src" "$WORK/build-host" "$WORK/prebuilt" g++
+"$HERE/package.sh" "$WORK/src" "$WORK/build-host" "$WORK/prebuilt" g++ -DGOOGLE_PROTOBUF_NO_THREADLOCAL   # as build-sfos.sh
 # CoMaps' test map, for test/comaps/ (not part of what the app installs).
 mkdir -p "$WORK/prebuilt/test-maps"
 cp "$WORK/src/data/minsk-pass.mwm" "$WORK/prebuilt/test-maps/"

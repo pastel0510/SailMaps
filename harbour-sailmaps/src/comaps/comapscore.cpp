@@ -8,6 +8,21 @@
  */
 #include "comapscore.h"
 
+/*
+ * 64 zero bytes as the first thread-local data of the executable (this is
+ * the first object on the link line, comaps.pri). On the Jolla Phone the
+ * Mali GPU driver, through libhybris, reads the word at TPIDR_EL0 + 0x10,
+ * which with glibc on aarch64 is the start of the executable's TLS block,
+ * and crashes when it is not 0 (as SuperTuxKart found:
+ * github.com/JimKnopfIoT/supertuxkart-sailfishos). CoMaps is built without
+ * protobuf's initialised thread-local cache (build-sfos.sh), so nothing
+ * should be there anyway; this keeps it so, and build.yml checks it.
+ */
+asm(".section .tdata.0sailmaps_guard,\"awT\",%progbits\n"
+    ".balign 16\n"
+    "sailmaps_tls_guard: .zero 64\n"
+    ".previous");
+
 #include "routing/checkpoints.hpp"
 #include "routing/index_router.hpp"
 #include "routing/route.hpp"
@@ -125,8 +140,8 @@ struct Core::Impl {
     routing::IndexRouter &Router(routing::VehicleType vt);
 };
 
-void Core::PrepareEnvironment(const std::string &resourcesDir, const std::string &mapsDir,
-                              const std::string &configDir)
+bool Core::PrepareEnvironment(const std::string &resourcesDir, const std::string &mapsDir,
+                              const std::string &configDir, std::string &error)
 {
     setenv("MWM_RESOURCES_DIR", resourcesDir.c_str(), 1);
     setenv("MWM_WRITABLE_DIR", mapsDir.c_str(), 1);
@@ -138,9 +153,16 @@ void Core::PrepareEnvironment(const std::string &resourcesDir, const std::string
     const char *old = getenv("XDG_CONFIG_HOME");
     std::string saved = old ? old : "";
     setenv("XDG_CONFIG_HOME", configDir.c_str(), 1);
-    GetPlatform();
+    bool ok = true;
+    try {
+        GetPlatform();
+    } catch (std::exception const &e) {
+        error = std::string("CoMaps could not start: ") + e.what();
+        ok = false;
+    }
     if (old) setenv("XDG_CONFIG_HOME", saved.c_str(), 1);
     else unsetenv("XDG_CONFIG_HOME");
+    return ok;
 }
 
 Core::Core() : d(new Impl) {}

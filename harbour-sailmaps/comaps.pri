@@ -52,6 +52,11 @@ QMAKE_EXTRA_COMPILERS += comapscore
 COMAPS_RENDERER = $$COMAPS_DIR/lib/libdrape.a $$COMAPS_DIR/lib/libvulkan_wrapper.a
 LIBS += -Wl,--start-group $$files($$COMAPS_DIR/lib/*.a) -Wl,--end-group
 LIBS -= $$COMAPS_RENDERER
+# The app is linked with -rdynamic (sailfishapp), which would export every
+# symbol of these archives too: their copies of FreeType, expat and the like
+# could then stand in for the system's own in Qt and fontconfig. Keep the
+# archives' symbols private (main stays exported for the launcher).
+QMAKE_LFLAGS += -Wl,--exclude-libs,ALL
 LIBS += -lz -ldl -lpthread
 
 # The core's data files (about 8 MB).

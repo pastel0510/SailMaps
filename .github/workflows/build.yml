@@ -434,7 +434,12 @@ jobs:
             cp RPMS/*.rpm /workspace/RPMS ;
             if objdump -T installroot/usr/bin/harbour-sailmaps | grep -E ' (gl|vk)[A-Z]' ; then
               echo 'the app refers to GL or Vulkan directly, so a renderer library got linked in (see comaps.pri)' ; exit 1 ;
-            fi"
+            fi ;
+            tls=\$(readelf -x .tdata installroot/usr/bin/harbour-sailmaps 2>/dev/null | awk '/^ *0x/ { print \$2 \$3 \$4 \$5 ; exit }') ;
+            echo \"first TLS bytes ( \$tls )\" ;
+            case \"\$tls\" in ''|00000000000000000000000000000000) ;; *)
+              echo 'the app starts its TLS block with non-zero data, which crashes the Mali driver on the Jolla Phone (see comapscore.cpp)' ; exit 1 ;;
+            esac"
 
     - name: Upload build result
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -1,6 +1,8 @@
 #include "dbusservice.h"
 
 #include <QDBusConnection>
+#include <QDBusConnectionInterface>
+#include <QDBusError>
 #include <QDBusMessage>
 
 AppService::AppService(QObject *parent, const QDBusConnection &bus)
@@ -33,7 +35,20 @@ bool AppService::registerOrForward(const QStringList &args, bool deliverLocally)
         return true;
     }
 
-    // Someone else owns the name: hand over and let main() exit.
+    // Not ours. Only if another SailMaps really owns the name, hand over and
+    // let main() exit. Otherwise (Sailjail or the bus refused the name) carry
+    // on as the only instance, without the D-Bus service: exiting here would
+    // look like a crash on opening.
+    QDBusConnectionInterface *iface = bus.interface();
+    if (!iface || !iface->isServiceRegistered(serviceName()).value()) {
+        qWarning("SailMaps: could not register D-Bus name %s: %s; running without it",
+                 qPrintable(serviceName()), qPrintable(bus.lastError().message()));
+        m_registered = false;
+        if (deliverLocally)
+            for (const QString &a : args)
+                openUrl(a);
+        return true;
+    }
     for (const QString &a : args) {
         QDBusMessage msg = QDBusMessage::createMethodCall(serviceName(),
                                                           objectPath(),

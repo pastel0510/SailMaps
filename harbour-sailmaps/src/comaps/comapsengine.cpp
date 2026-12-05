@@ -192,12 +192,7 @@ CoMapsEngine::CoMapsEngine(const QString &dataDir, const QString &mapsDir, const
                            QObject *parent)
     : QObject(parent), m_dataDir(dataDir), m_mapsDir(mapsDir), m_worker(new CoMapsWorker)
 {
-    QDir().mkpath(mapsDir);
-    QDir().mkpath(configDir);
-    // CoMaps wants a trailing slash on its directories.
-    Core::PrepareEnvironment(QDir(dataDir).absolutePath().toStdString() + "/",
-                             QDir(mapsDir).absolutePath().toStdString() + "/",
-                             QDir(configDir).absolutePath().toStdString());
+    const QString prepareError = prepare(dataDir, mapsDir, configDir);
     m_worker->m_mapsDir = QDir(mapsDir).absolutePath().toStdString();
 
     m_worker->moveToThread(&m_thread);
@@ -208,7 +203,32 @@ CoMapsEngine::CoMapsEngine(const QString &dataDir, const QString &mapsDir, const
     connect(m_worker, &CoMapsWorker::searched, this, &CoMapsEngine::onSearch);
     m_thread.setObjectName(QStringLiteral("CoMaps"));
     m_thread.start(QThread::LowPriority);
+    if (!prepareError.isEmpty()) {
+        // The core is never loaded: offline maps stay unavailable (ready is
+        // false, error says why; the worker answers without a core), and the
+        // rest of the app works with the online services.
+        qWarning("%s", qPrintable(prepareError));
+        m_error = prepareError;
+        return;
+    }
     QMetaObject::invokeMethod(m_worker, "load", Qt::QueuedConnection);
+}
+
+QString CoMapsEngine::prepare(const QString &dataDir, const QString &mapsDir, const QString &configDir)
+{
+    static bool done = false;
+    static QString result;
+    if (done) return result;
+    done = true;
+    QDir().mkpath(mapsDir);
+    QDir().mkpath(configDir);
+    std::string error;
+    // CoMaps wants a trailing slash on its directories.
+    if (!Core::PrepareEnvironment(QDir(dataDir).absolutePath().toStdString() + "/",
+                                  QDir(mapsDir).absolutePath().toStdString() + "/",
+                                  QDir(configDir).absolutePath().toStdString(), error))
+        result = QString::fromStdString(error);
+    return result;
 }
 
 CoMapsEngine::~CoMapsEngine()

@@ -42,6 +42,18 @@ int main(int argc, char *argv[])
     app->setApplicationName(QStringLiteral(SAILMAPS_APP));
     app->setApplicationVersion(QStringLiteral(SAILMAPS_VERSION));
 
+#ifdef SAILMAPS_COMAPS
+    // CoMaps' offline routing and search (CONFIG+=comaps). Its read-only
+    // data is installed with the app; maps and its settings live in the
+    // app's own Sailjail-writable directories. Prepared now, before D-Bus
+    // and QML start threads of their own: it sets environment variables.
+    QString comapsData = QString::fromLocal8Bit(qgetenv("SAILMAPS_COMAPS_DATA"));
+    if (comapsData.isEmpty()) comapsData = SailfishApp::pathTo(QStringLiteral("comaps")).toLocalFile();
+    const QString mapsDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/maps");
+    const QString comapsConfig = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
+    CoMapsEngine::prepare(comapsData, mapsDir, comapsConfig);
+#endif
+
     // Single instance: a second launch (a geo: link tapped in the browser)
     // hands its arguments to the running SailMaps and exits.
     AppService *service = new AppService(app.data());
@@ -94,14 +106,7 @@ int main(int argc, char *argv[])
 #endif
 
 #ifdef SAILMAPS_COMAPS
-    // CoMaps' offline routing and search (CONFIG+=comaps). Its read-only
-    // data is installed with the app; maps and its settings live in the
-    // app's own Sailjail-writable directories.
-    QString comapsData = QString::fromLocal8Bit(qgetenv("SAILMAPS_COMAPS_DATA"));
-    if (comapsData.isEmpty()) comapsData = SailfishApp::pathTo(QStringLiteral("comaps")).toLocalFile();
-    const QString mapsDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/maps");
-    CoMapsEngine *comaps = new CoMapsEngine(
-        comapsData, mapsDir, QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation), app.data());
+    CoMapsEngine *comaps = new CoMapsEngine(comapsData, mapsDir, comapsConfig, app.data());
     MapDownloader *downloader = new MapDownloader(comapsData, mapsDir, QLocale().name().left(2),
                                                   QByteArrayLiteral(SAILMAPS_USER_AGENT), app.data());
     QObject::connect(downloader, &MapDownloader::mapsChanged, comaps, &CoMapsEngine::reloadMaps);

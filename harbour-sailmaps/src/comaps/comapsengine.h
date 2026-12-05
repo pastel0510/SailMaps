@@ -37,6 +37,10 @@ public:
     // configDir: somewhere CoMaps may keep its settings.
     CoMapsEngine(const QString &dataDir, const QString &mapsDir, const QString &configDir,
                  QObject *parent = nullptr);
+    // Sets up CoMaps' environment; main() calls it first thing, before Qt
+    // starts other threads (it calls setenv). The constructor calls it if
+    // nobody did. Returns an error message, empty on success.
+    static QString prepare(const QString &dataDir, const QString &mapsDir, const QString &configDir);
     ~CoMapsEngine();
 
     bool ready() const { return m_ready; }

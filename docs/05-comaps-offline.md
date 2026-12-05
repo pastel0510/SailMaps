@@ -150,6 +150,46 @@ cd harbour-sailmaps && mb2 -t SailfishOS-5.2.0.15-aarch64 build
   - The `test` job builds the core for the desktop (`build-host.sh`, about
     5 minutes, also cached) and runs the engine tests.
 
+## Starting on a phone: what crashed 0.1.34
+
+Release 0.1.34 crashed on opening on a Jolla Phone (2026), although the same
+binary got through start-up in the SDK's emulation. Three things about how
+the CoMaps core is linked can do that, and all three are now prevented:
+
+- **Thread-local data at the start of the executable.** The Jolla Phone's
+  Mali GPU driver runs through libhybris, whose linker reads the word at
+  `TPIDR_EL0 + 0x10`. With glibc on aarch64, that is the first word of the
+  executable's own thread-local block. If it is not 0, the driver crashes
+  as soon as Qt creates the GL context (SuperTuxKart hit the same:
+  github.com/JimKnopfIoT/supertuxkart-sailfishos). Protobuf's arena put
+  `{-1, NULL}` there. Now:
+  - CoMaps is built with `GOOGLE_PROTOBUF_NO_THREADLOCAL` (`build-sfos.sh`,
+    `build-host.sh`, and `defines.txt` for the app's own compile);
+  - `comapscore.cpp`, the first object linked, puts 64 zero bytes first;
+  - `build.yml` fails a build whose binary starts its thread-local data
+    with anything but zeros.
+- **CoMaps' renderer.** A drape object that happened to contain a copy of a
+  standard-library function made the linker take in the whole renderer:
+  OpenGL ES, Vulkan, FreeType, HarfBuzz and their static initialisers.
+  `comaps.pri` leaves `libdrape.a` and `libvulkan_wrapper.a` out, and
+  `build.yml` fails a binary that refers to GL or Vulkan.
+- **Exported copies of system libraries.** The app is linked with
+  `-rdynamic`, so it exported its static FreeType and co., which then stood
+  in for the system's own inside Qt and fontconfig. `-Wl,--exclude-libs,ALL`
+  keeps the archives' symbols private.
+
+Start-up is also more forgiving now:
+- If CoMaps' Platform cannot be set up, offline maps are unavailable and
+  the app runs on the online services, instead of aborting.
+- If the D-Bus name cannot be registered and nobody else holds it, the app
+  runs without the D-Bus service instead of quitting silently.
+
+CI installs the built i486 RPM in the SDK and starts the real app
+(`test/silica-run/start-app.sh`). It cannot reproduce the phone's GPU driver.
+If an RPM still fails on a phone, run `harbour-sailmaps` in the Terminal app
+and `devel-su coredumpctl info harbour-sailmaps`: the crashing thread and the
+backtrace say where.
+
 ## Tests
 
 | Test | Proves |
