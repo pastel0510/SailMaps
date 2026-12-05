@@ -39,6 +39,30 @@ sleep 1
 
 export XDG_RUNTIME_DIR=$HOME/wl WAYLAND_DISPLAY=wayland-0 QT_QPA_PLATFORM=wayland-egl
 export LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=wayland
+# Diagnostics first: does GL work at all (plain QtQuick), with Mesa's
+# llvmpipe (LLVM JIT) and with softpipe (no JIT)? Then the app.
+gdb_run() {   # gdb_run <log-prefix> <qml> <steps>
+    sb2 -t $T which gdb >/dev/null 2>&1 || return 0
+    timeout 300 sb2 -t $T gdb -q -batch -ex run -ex 'info sharedlibrary' -ex 'bt 30' \
+        -ex 'info registers eip' -ex 'x/6i $pc' \
+        --args ./silicarun "$2" "$3" ~/shots 2>&1 | grep -v '^\[New LWP' | tail -120
+}
+for drv in llvmpipe softpipe; do
+    echo "== GL smoke, GALLIUM_DRIVER=$drv =="
+    src=0
+    GALLIUM_DRIVER=$drv timeout 120 sb2 -t $T ./silicarun ~/b/test/silica-run/smoke.qml \
+        ~/b/test/silica-run/smoke.json ~/shots > /tmp/smoke-$drv.log 2>&1 || src=$?
+    cat /tmp/smoke-$drv.log
+    [ -f ~/shots/00-smoke.png ] && mv ~/shots/00-smoke.png ~/shots/00-smoke-$drv.png
+    if grep -q -e 'signal [0-9]' /tmp/smoke-$drv.log; then
+        GALLIUM_DRIVER=$drv gdb_run smoke ~/b/test/silica-run/smoke.qml ~/b/test/silica-run/smoke.json
+    elif [ $src -eq 0 ] && [ -z "$GOOD_DRIVER" ]; then
+        GOOD_DRIVER=$drv
+    fi
+done
+echo "GL driver used for the app: ${GOOD_DRIVER:-llvmpipe (none passed)}"
+export GALLIUM_DRIVER=${GOOD_DRIVER:-llvmpipe}
+
 rc=0
 timeout 300 sb2 -t $T ./silicarun ~/b/harbour-sailmaps/qml/harbour-sailmaps.qml "$STEPS" ~/shots \
     > >(tee /tmp/run.log) 2>&1 || rc=$?
@@ -46,8 +70,7 @@ sleep 1   # let tee finish
 echo "silicarun exit: $rc"
 # A crash (sb2 reports it as exit 1 plus a line naming the signal): run it
 # again under gdb for a backtrace.
-if grep -q -e 'signal [0-9]' -e 'core dumped' /tmp/run.log && sb2 -t $T which gdb >/dev/null 2>&1; then
-    timeout 300 sb2 -t $T gdb -q -batch -ex run -ex 'thread apply all bt 25' \
-        --args ./silicarun ~/b/harbour-sailmaps/qml/harbour-sailmaps.qml "$STEPS" ~/shots 2>&1 | tail -150
+if grep -q -e 'signal [0-9]' -e 'core dumped' /tmp/run.log; then
+    gdb_run app ~/b/harbour-sailmaps/qml/harbour-sailmaps.qml "$STEPS"
 fi
 exit $rc
