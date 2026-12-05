@@ -14,6 +14,16 @@
         <translation>Tietoja SailMapsista</translation>
     </message>
     <message>
+        <location filename="../qml/pages/AboutPage.qml" line="31" />
+        <source>AI usage notice.</source>
+        <translation>Tekoälyn käytöstä.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AboutPage.qml" line="32" />
+        <source>Most of SailMaps, including its code, was written with an AI coding assistant (Claude Code), and not all of it has been reviewed by a person. It is tested automatically but has been run on phones only a little. Do not rely on it alone to find your way where that could be unsafe.</source>
+        <translation>Suurin osa SailMapsista, myös sen koodi, on kirjoitettu tekoälyavustajan (Claude Code) avulla, eikä ihminen ole tarkistanut kaikkea. Se testataan automaattisesti, mutta puhelimilla sitä on kokeiltu vasta vähän. Älä luota pelkästään siihen reitin löytämisessä silloin, kun eksyminen voisi olla vaarallista.</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/AboutPage.qml" line="29" />
         <source>Version %1</source>
         <translation>Versio %1</translation>

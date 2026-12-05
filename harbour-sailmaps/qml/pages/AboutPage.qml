@@ -19,6 +19,20 @@ Page {
             width: parent.width
             spacing: Theme.paddingLarge
             PageHeader { title: qsTr("About SailMaps") }
+            // The same notice as at the top of README.md and in every release's notes.
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * x
+                wrapMode: Text.Wrap
+                textFormat: Text.StyledText
+                color: Theme.highlightColor
+                font.pixelSize: Theme.fontSizeSmall
+                text: "<b>" + qsTr("AI usage notice.") + "</b> "
+                      + qsTr("Most of SailMaps, including its code, was written with an AI coding assistant "
+                             + "(Claude Code), and not all of it has been reviewed by a person. It is tested "
+                             + "automatically but has been run on phones only a little. Do not rely on it alone "
+                             + "to find your way where that could be unsafe.")
+            }
             Label {
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * x
