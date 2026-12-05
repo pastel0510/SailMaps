@@ -32,32 +32,32 @@
 <context>
     <name>Backend</name>
     <message>
-        <location filename="../qml/api/Backend.qml" line="89" />
+        <location filename="../qml/api/Backend.qml" line="94" />
         <source>Coordinates</source>
         <translation>Koordinaatit</translation>
     </message>
     <message>
-        <location filename="../qml/api/Backend.qml" line="119" />
+        <location filename="../qml/api/Backend.qml" line="124" />
         <source>Waiting for position</source>
         <translation>Odotetaan sijaintia</translation>
     </message>
     <message>
-        <location filename="../qml/api/Backend.qml" line="136" />
+        <location filename="../qml/api/Backend.qml" line="141" />
         <source>The router returned an unusable route</source>
         <translation>Reitityspalvelu palautti käyttökelvottoman reitin</translation>
     </message>
     <message>
-        <location filename="../qml/api/Backend.qml" line="148" />
+        <location filename="../qml/api/Backend.qml" line="153" />
         <source>Routing failed</source>
         <translation>Reititys epäonnistui</translation>
     </message>
     <message>
-        <location filename="../qml/api/Backend.qml" line="216" />
+        <location filename="../qml/api/Backend.qml" line="221" />
         <source>Recalculating route</source>
         <translation>Lasketaan reitti uudelleen</translation>
     </message>
     <message>
-        <location filename="../qml/api/Backend.qml" line="219" />
+        <location filename="../qml/api/Backend.qml" line="224" />
         <source>You have arrived at your destination</source>
         <translation>Olet perillä</translation>
     </message>
@@ -318,7 +318,7 @@
 <context>
     <name>MapPage</name>
     <message>
-        <location filename="../qml/pages/MapPage.qml" line="295" />
+        <location filename="../qml/pages/MapPage.qml" line="310" />
         <source>Finding a route…</source>
         <translation>Etsitään reittiä…</translation>
     </message>
@@ -482,12 +482,12 @@
         <translation>Kävely</translation>
     </message>
     <message>
-        <location filename="../qml/components/RoutePanel.qml" line="76" />
+        <location filename="../qml/components/RoutePanel.qml" line="79" />
         <source>Start</source>
         <translation>Aloita</translation>
     </message>
     <message>
-        <location filename="../qml/components/RoutePanel.qml" line="81" />
+        <location filename="../qml/components/RoutePanel.qml" line="85" />
         <source>Steps</source>
         <translation>Vaiheet</translation>
     </message>
@@ -518,22 +518,22 @@
         <translation>Haku</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="88" />
-        <source>Places, addresses, coordinates</source>
-        <translation>Paikat, osoitteet, koordinaatit</translation>
+        <location filename="../qml/pages/SearchPage.qml" line="90" />
+        <source>Place or address</source>
+        <translation>Paikka tai osoite</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="109" />
+        <location filename="../qml/pages/SearchPage.qml" line="111" />
         <source>Recent</source>
         <translation>Viimeisimmät</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="149" />
+        <location filename="../qml/pages/SearchPage.qml" line="151" />
         <source>Nothing found</source>
         <translation>Ei tuloksia</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="150" />
+        <location filename="../qml/pages/SearchPage.qml" line="152" />
         <source>Press Enter to search</source>
         <translation>Hae painamalla Enter</translation>
     </message>

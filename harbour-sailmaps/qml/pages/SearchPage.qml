@@ -85,7 +85,9 @@ Page {
             SearchField {
                 id: field
                 width: parent.width
-                placeholderText: qsTr("Places, addresses, coordinates")
+                // Short: Silica's SearchField clips a longer one (seen in test/silica-run).
+                // Typed coordinates work too.
+                placeholderText: qsTr("Place or address")
                 inputMethodHints: Qt.ImhNoPredictiveText
                 text: page.initialQuery
                 focus: page.initialQuery.length === 0

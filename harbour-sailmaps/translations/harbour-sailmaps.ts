@@ -32,32 +32,32 @@
 <context>
     <name>Backend</name>
     <message>
-        <location filename="../qml/api/Backend.qml" line="89"/>
+        <location filename="../qml/api/Backend.qml" line="94"/>
         <source>Coordinates</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/api/Backend.qml" line="119"/>
+        <location filename="../qml/api/Backend.qml" line="124"/>
         <source>Waiting for position</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/api/Backend.qml" line="136"/>
+        <location filename="../qml/api/Backend.qml" line="141"/>
         <source>The router returned an unusable route</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/api/Backend.qml" line="148"/>
+        <location filename="../qml/api/Backend.qml" line="153"/>
         <source>Routing failed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/api/Backend.qml" line="216"/>
+        <location filename="../qml/api/Backend.qml" line="221"/>
         <source>Recalculating route</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/api/Backend.qml" line="219"/>
+        <location filename="../qml/api/Backend.qml" line="224"/>
         <source>You have arrived at your destination</source>
         <translation type="unfinished"></translation>
     </message>
@@ -318,7 +318,7 @@
 <context>
     <name>MapPage</name>
     <message>
-        <location filename="../qml/pages/MapPage.qml" line="295"/>
+        <location filename="../qml/pages/MapPage.qml" line="310"/>
         <source>Finding a route…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -482,12 +482,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/components/RoutePanel.qml" line="76"/>
+        <location filename="../qml/components/RoutePanel.qml" line="79"/>
         <source>Start</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/components/RoutePanel.qml" line="81"/>
+        <location filename="../qml/components/RoutePanel.qml" line="85"/>
         <source>Steps</source>
         <translation type="unfinished"></translation>
     </message>
@@ -518,22 +518,22 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="88"/>
-        <source>Places, addresses, coordinates</source>
+        <location filename="../qml/pages/SearchPage.qml" line="90"/>
+        <source>Place or address</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="109"/>
+        <location filename="../qml/pages/SearchPage.qml" line="111"/>
         <source>Recent</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="149"/>
+        <location filename="../qml/pages/SearchPage.qml" line="151"/>
         <source>Nothing found</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="150"/>
+        <location filename="../qml/pages/SearchPage.qml" line="152"/>
         <source>Press Enter to search</source>
         <translation type="unfinished"></translation>
     </message>

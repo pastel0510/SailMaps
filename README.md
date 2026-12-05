@@ -39,7 +39,7 @@ mb2 -t SailfishOS-5.2.0.15-aarch64 build
 Add `CONFIG+=chum` to qmake for the Chum variant (vector maps, voice). CI
 (`.github/workflows/build.yml`) builds aarch64, armv7hl and i486 RPMs, runs
 the tests and Jolla's Harbour validator, runs the app with the real Silica
-in the SDK (`test/silica-run/`, being brought up), and publishes a release on tags.
+in the SDK and screenshots it (`test/silica-run/`), and publishes a release on tags.
 
 Piper voices (Chum build): install `piper`, then put a voice's `.onnx` and
 `.onnx.json` (from the Piper voices collection, e.g. `fi_FI-harri-medium`)
