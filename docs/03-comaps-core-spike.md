@@ -8,8 +8,8 @@ Date: 2026-12-05. Question: can CoMaps' non-rendering core (MWM reading, routing
 
 **Yes.**
 - The core libraries build with CMake on the desktop (Ubuntu 24.04, GCC 13.3).
-- They also build inside the Sailfish OS 5.2 platform SDK for **aarch64** with its GCC 13.4, against **Qt 5.6**.
-- A 136-line C++ CLI links them and does car, bicycle and foot routing plus name, category and address search on an MWM. It works on the desktop, and the aarch64 build works under the SDK's qemu.
+- They also build inside the Sailfish OS 5.2 platform SDK for **aarch64 and armv7hl** with its GCC 13.4, against **Qt 5.6**.
+- A 136-line C++ CLI links them and does car, bicycle and foot routing plus name, category and address search on an MWM. It works on the desktop, and the aarch64 and armv7hl builds work under the SDK's qemu.
 - The aarch64 binary's `NEEDED` list is `libQt5Network.so.5 libQt5Core.so.5 libz.so.1 libstdc++.so.6 libm.so.6 libgcc_s.so.1 libc.so.6`. **Every one of those is on the Harbour allowlist.** Everything else (ICU, protobuf, expat, jansson, pugixml, opening_hours and the rest) is linked statically.
 
 **What it takes:**
@@ -17,6 +17,7 @@ Date: 2026-12-05. Question: can CoMaps' non-rendering core (MWM reading, routing
 - Two configure-time shims: Qt6 mapped to Qt5, and a Python protobuf version stub.
 - Desktop GL headers, needed only so `libs/drape` compiles.
 - Building ICU from CoMaps' `3party/icu` instead of using system ICU.
+- `-D_FILE_OFFSET_BITS=64` on armv7hl.
 
 No C++ source change was needed for Qt 5.6 or GCC 13.4.
 
@@ -305,7 +306,16 @@ Search 'pharmacy': 10 results in 1.194 s
 - Transliteration works, which shows the bundled ICU 75 is loading `icudt75l.dat` from the resources dir.
 
 ### armv7hl
-<!-- ARMV7_RESULT -->
+- **First attempt failed.** `libs/coding/internal/file64_api.hpp:22: static assertion failed: FileReader and FileWriter require 64-bit file operations`. On 32-bit glibc, `off_t` is 4 bytes unless `_FILE_OFFSET_BITS=64` is set; CoMaps only special-cases 32-bit Android.
+- **Fix:** add `-D_FILE_OFFSET_BITS=64` to `CMAKE_C_FLAGS`/`CMAKE_CXX_FLAGS` and to the CLI compile. `04` and `05` do this for `armv7hl`.
+- **Second attempt:** the clean build succeeded in **20 min 19 s** wall, with no errors.
+  - Static libs total 25 MB.
+  - CLI: 9.7 MB, or **7.1 MB stripped**. `ELF 32-bit LSB executable, ARM, EABI5`.
+  - `NEEDED`: the same as aarch64 plus `ld-linux-armhf.so.3`, which is on the allowlist.
+- **Under qemu-arm**, results match aarch64:
+  - car: `NoError`, 4544 m, 455 s, 141 points;
+  - foot: 3544 m, 2567 s;
+  - search `Независимости 4`: 2 results, the same БГУ buildings.
 
 ---
 
@@ -337,7 +347,7 @@ Allowlist: `harbour-sailmaps/tools/allowed_libraries.conf`.
    - Cross-MWM routing (`LeapsOnly`, `cross_mwm`) and World.mwm city search are not tested.
    - Policy on third-party apps using the CoMaps CDN is still [UNVERIFIED] (see 01-research).
 2. **Build cost.**
-   - About 23 minutes for each architecture in the SDK, on 4 cores.
+   - About 20 to 23 minutes for each architecture in the SDK, on 4 cores (aarch64 22 min 59 s, armv7hl 20 min 19 s).
    - ICU (115 .cpp files listed in `3party/icu/CMakeLists.txt`; `icui18n` has `UNITY_BUILD OFF`) is a large share of that [UNVERIFIED exact split]. Unity build is on.
    - For Harbour RPM builds on the SDK this is tolerable but slow. Consider prebuilding the static libs once per CoMaps update and committing only a build script.
 3. **The `drape` and `indexer` coupling** drags FreeType, HarfBuzz and GL headers into a non-rendering build. It is easy to cut upstream (`dp::Color` only); worth proposing to CoMaps.
@@ -390,7 +400,7 @@ Allowlist: `harbour-sailmaps/tools/allowed_libraries.conf`.
 - It works inside the Harbour sandbox: no second daemon, no `localhost` server.
 - It uses the same maps and turn texts as CoMaps.
 
-**The cost:** about 10 MB of binary per architecture, about 8 MB of data, and a 23-minute dependency build per CoMaps update.
+**The cost:** about 10 MB (aarch64) or 7 MB (armv7hl) of stripped binary, about 8 MB of data, and a 20 to 23 minute dependency build per architecture per CoMaps update.
 
 **Next steps:**
 1. Verify with a real 2026 country MWM, including cross-border routing.
@@ -414,5 +424,9 @@ All scripts live in `tools/comaps-spike/`; no source or build output is kept. Ru
 | `minsk-pass-no-cross-mwm.patch` | The test-MWM-only routing guard. |
 | `shims/qt6-shim/Qt6/Qt6Config.cmake` | Maps Qt6 targets onto Qt5. |
 | `shims/pyshim/google/protobuf/__init__.py` | Satisfies the protobuf version check. |
+
+The scripts were edited as problems were found, so not every one was re-run end to end in its final form:
+- `01` was run in pieces. The ICU/FreeType fetch and patch-apply steps were added after the fact, from the commands actually used.
+- `04` and `05` were last run in their final form for armv7hl only. The aarch64 build ran before the `_FILE_OFFSET_BITS` line was added.
 
 The spike workspace was `/tmp/claude-0/s/382427635222/scratchpad/comaps-spike/` (`src/`, `build-host/`, `build-sfos-aarch64/`, `maps/`, logs); it is temporary.

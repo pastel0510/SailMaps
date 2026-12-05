@@ -25,6 +25,7 @@ No account, no tracking. Requests go only to the services chosen in Settings.
 - `docs/` — [notes from NzbSail](docs/00-notes-from-nzbsail.md),
   [CoMaps research](docs/01-research-comaps.md),
   [architecture and roadmap](docs/02-architecture.md),
+  [CoMaps core build spike](docs/03-comaps-core-spike.md),
   [vector maps](docs/04-vector-maps.md)
 
 ## Building

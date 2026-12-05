@@ -22,9 +22,12 @@ is unverified. A port is a research project, not a first release. So:
   (`mapbox-gl-qml`, as Pure Maps does) behind the same `MapView` API; see
   `04-vector-maps.md`. Harbour would need the plugin bundled privately, as
   Pure Maps does.
-- **Phase 3:** a spike that builds CoMaps' `routing`, `search` and `indexer`
-  libraries (no renderer) with the 5.x SDK, to read MWM files offline. If it
-  works, it becomes another provider behind `Providers.js`.
+- **Phase 3 (spike done, see `03-comaps-core-spike.md`):** CoMaps'
+  `routing`, `search` and `storage` libraries build as static libraries with
+  the 5.2 SDK for aarch64 and armv7hl, needing only Harbour-allowed shared
+  libraries; a test CLI routes and searches on an MWM under the SDK's
+  emulation. Next: a C++ engine exposed to QML plus a `CoMaps.js` provider
+  (`local: true`), tested with a current country map on a device.
 - **Voice:** none in the Harbour build (no TTS is reachable from the
   sandbox). Chum build (`CONFIG+=chum`): Piper neural voices when `piper`
   and a voice for the language are installed, else espeak-ng.
