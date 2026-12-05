@@ -11,8 +11,10 @@ OpenStreetMap data.
 - Bookmarks and recent places; opens `geo:` links
 - Offline: install [OSM Scout Server](https://openrepos.net/content/rinigus/osm-scout-server)
   and pick it in Settings for tiles, search and routing
-- Voice prompts in the SailfishOS:Chum build (espeak-ng); the Harbour build
-  shows prompts on screen
+- SailfishOS:Chum build extras: vector maps (MapLibre, when the
+  `mapboxgl-qml` plugin is installed) and voice prompts (Piper neural voices,
+  or espeak-ng); the Harbour build shows prompts on screen
+- English and Finnish
 
 No account, no tracking. Requests go only to the services chosen in Settings.
 
@@ -22,7 +24,8 @@ No account, no tracking. Requests go only to the services chosen in Settings.
 - `test/` — off-device test suite, see [test/README.md](test/README.md)
 - `docs/` — [notes from NzbSail](docs/00-notes-from-nzbsail.md),
   [CoMaps research](docs/01-research-comaps.md),
-  [architecture and roadmap](docs/02-architecture.md)
+  [architecture and roadmap](docs/02-architecture.md),
+  [vector maps](docs/04-vector-maps.md)
 
 ## Building
 
@@ -33,9 +36,14 @@ cd harbour-sailmaps
 mb2 -t SailfishOS-5.2.0.15-aarch64 build
 ```
 
-Add `CONFIG+=chum` to qmake for the Chum variant with voice. CI
+Add `CONFIG+=chum` to qmake for the Chum variant (vector maps, voice). CI
 (`.github/workflows/build.yml`) builds aarch64, armv7hl and i486 RPMs, runs
-the tests and Jolla's Harbour validator, and publishes a release on tags.
+the tests and Jolla's Harbour validator, runs the app with the real Silica
+in the SDK (`test/silica-run/`, being brought up), and publishes a release on tags.
+
+Piper voices (Chum build): install `piper`, then put a voice's `.onnx` and
+`.onnx.json` (from the Piper voices collection, e.g. `fi_FI-harri-medium`)
+in `~/.local/share/org.sailmaps/SailMaps/voices/`.
 
 ## Status
 

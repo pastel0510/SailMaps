@@ -18,13 +18,16 @@ is unverified. A port is a research project, not a first release. So:
 - **Phase 1 (this code):** a pure-QML app with the CoMaps feature set,
   backed by OpenStreetMap services online and OSM Scout Server offline.
   Harbour-compliant, no native map engine.
-- **Phase 2:** vector maps through MapLibre (`mapbox-gl-qml`, as Pure Maps
-  does) behind the same `MapView` API; Chum first, Harbour if allowed.
+- **Phase 2 (done for Chum):** vector maps through MapLibre
+  (`mapbox-gl-qml`, as Pure Maps does) behind the same `MapView` API; see
+  `04-vector-maps.md`. Harbour would need the plugin bundled privately, as
+  Pure Maps does.
 - **Phase 3:** a spike that builds CoMaps' `routing`, `search` and `indexer`
   libraries (no renderer) with the 5.x SDK, to read MWM files offline. If it
   works, it becomes another provider behind `Providers.js`.
 - **Voice:** none in the Harbour build (no TTS is reachable from the
-  sandbox); espeak-ng in the Chum build (`CONFIG+=chum`); Piper later.
+  sandbox). Chum build (`CONFIG+=chum`): Piper neural voices when `piper`
+  and a voice for the language are installed, else espeak-ng.
 
 ## Layers
 
@@ -96,6 +99,7 @@ Verified off device (see `test/README.md`): the JS core, every provider
 against a mock server, the map's tile maths and a pixel render, a full
 navigation session including a wrong turn and reroute, the C++ layer with
 `-Werror` in both variants, Harbour allowlists, and that every page
-instantiates. Not verified: real Silica layout and theming, the build against
-the SDK's Qt 5.6 toolchain (CI does that), GPS behaviour, and battery use on a
-device.
+instantiates. CI also builds against the SDK's Qt 5.6 toolchain, runs Jolla's
+validator, and runs the app with the real Silica in the SDK's i486 target
+(`test/silica-run/`, software GL, screenshots as an artifact). Not verified:
+touch behaviour, GPS, MapLibre rendering and battery use on a real phone.
