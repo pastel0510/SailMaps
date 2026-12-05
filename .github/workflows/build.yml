@@ -49,6 +49,20 @@ jobs:
     - name: Run the suite
       run: ./test/run-tests.sh
 
+    # The Chum build's Piper engine against the real Piper CLI and a real
+    # voice (run-tests.sh uses a fake piper). Small "low" voice: ~60 MB.
+    - name: Real Piper voice
+      run: |
+        python3 -m venv "$RUNNER_TEMP/piper"
+        "$RUNNER_TEMP/piper/bin/pip" install -q 'piper-tts>=1.2,<2'
+        mkdir -p "$RUNNER_TEMP/voices"
+        base=https://huggingface.co/rhasspy/piper-voices/resolve/main/fi/fi_FI/harri/low
+        for f in fi_FI-harri-low.onnx fi_FI-harri-low.onnx.json; do
+          curl -sfL --retry 3 -o "$RUNNER_TEMP/voices/$f" "$base/$f"
+        done
+        PATH="$RUNNER_TEMP/piper/bin:$PATH" SAILMAPS_REAL_PIPER="$RUNNER_TEMP/voices" \
+          QT_QPA_PLATFORM=offscreen ./test/speech/.build/tst_speech realPiper
+
   # The app with the REAL Silica (Qt 5.6, SDK i486 target, software GL)
   # driven through a tour of its pages; screenshots are uploaded. Fails on
   # a failed step or any QML warning. Not in publish's needs.

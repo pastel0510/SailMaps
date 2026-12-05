@@ -120,6 +120,29 @@ private Q_SLOTS:
         QCOMPARE(err.count(), 0);
     }
 
+    /* With SAILMAPS_REAL_PIPER=<dir with a fi_FI voice> and a real `piper`
+     * on $PATH (CI installs both): the real CLI accepts our flags and writes
+     * a playable WAV. */
+    void realPiper()
+    {
+        const QString dir = QString::fromLocal8Bit(qgetenv("SAILMAPS_REAL_PIPER"));
+        if (dir.isEmpty())
+            QSKIP("set SAILMAPS_REAL_PIPER to a directory with a Piper voice");
+        Speech s(nullptr, { dir });
+        s.setLanguage(QStringLiteral("fi-FI"));
+        QVERIFY2(s.engine().startsWith(QStringLiteral("Piper")), qPrintable(s.engine()));
+        QSignalSpy done(&s, &Speech::synthesized);
+        QSignalSpy err(&s, &Speech::error);
+        s.say(QStringLiteral("Sadan metrin päästä käänny oikealle."));
+        QTRY_VERIFY_WITH_TIMEOUT(done.count() == 1 || err.count() == 1, 60000);
+        QVERIFY2(err.isEmpty(), err.isEmpty() ? "" : qPrintable(err.at(0).at(0).toString()));
+        QFile wav(done.at(0).at(0).toString());
+        QVERIFY(wav.open(QIODevice::ReadOnly));
+        const QByteArray head = wav.read(12);
+        QVERIFY(head.startsWith("RIFF") && head.endsWith("WAVE"));
+        QVERIFY2(wav.size() > 22050, "less than half a second of audio");
+    }
+
     void noEngineAtAll()
     {
         Speech s(nullptr, { voices }, { tmp.path() + QStringLiteral("/nothing") });
