@@ -46,13 +46,13 @@ jobs:
           qtbase5-dev qtdeclarative5-dev qtdeclarative5-dev-tools qml \
           qml-module-qtquick2 qml-module-qtquick-window2 \
           qml-module-qtquick-localstorage qml-module-qtpositioning dbus desktop-file-utils qttools5-dev-tools qtmultimedia5-dev \
-          cmake ninja-build libboost-dev python3-venv >/dev/null
+          cmake ninja-build python3-venv >/dev/null
 
     # CoMaps' routing/search core for the desktop (tools/comaps/build-host.sh,
     # about 5 minutes), cached until the pinned commit or the scripts change.
     - name: CoMaps core (host), cached
       id: comaps-host
-      uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/comaps-host/prebuilt
         key: comaps-host-${{ hashFiles('tools/comaps/**') }}
@@ -72,9 +72,18 @@ jobs:
         elif [ $rc -eq 2 ]; then echo "::warning::no CoMaps map server answered; the real-map test is skipped"
         else exit $rc; fi
 
-    # sherpa-onnx for the desktop (tools/voices/fetch-sherpa.sh), so the
-    # suite runs the built-in voice engine too.
-    - name: sherpa-onnx (host)
+    # sherpa-onnx for the desktop, built from source with the pinned
+    # components (tools/voices/fetch-sherpa.sh), so the suite runs the
+    # built-in voice engine too. Cached until tools/voices changes.
+    - name: sherpa-onnx (host), cached
+      id: sherpa-host
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/sherpa-host
+        key: sherpa-host-${{ hashFiles('tools/voices/**') }}
+
+    - name: Build sherpa-onnx (host)
+      if: steps.sherpa-host.outputs.cache-hit != 'true'
       run: tools/voices/fetch-sherpa.sh x86_64 "$HOME/sherpa-host" "$RUNNER_TEMP/voices-work"
 
     - name: Run the suite
@@ -156,7 +165,7 @@ jobs:
 
     - name: Cached build
       id: cache
-      uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: comaps-core-${{ matrix.arch }}.tar.gz
         key: comaps-core-${{ matrix.arch }}-${{ env.RELEASE }}-${{ hashFiles('tools/comaps/**') }}
@@ -172,7 +181,7 @@ jobs:
       if: steps.cache.outputs.cache-hit != 'true'
       run: |
         sudo apt-get update -qq
-        sudo apt-get install -y -qq --no-install-recommends libboost-dev mesa-common-dev libegl-dev libgl-dev python3-venv >/dev/null
+        sudo apt-get install -y -qq --no-install-recommends mesa-common-dev libegl-dev libgl-dev python3-venv >/dev/null
         mkdir -p "$RUNNER_TEMP/comaps"
         tools/comaps/fetch.sh "$RUNNER_TEMP/comaps"
         RELEASE=$RELEASE tools/comaps/build-sfos.sh "$RUNNER_TEMP/comaps" ${{ matrix.arch }} \
@@ -185,9 +194,49 @@ jobs:
         path: comaps-core-${{ matrix.arch }}.tar.gz
         retention-days: 7
 
+  # sherpa-onnx for the voices build, built from source in the SDK with the
+  # pinned components (tools/voices/fetch-sherpa.sh). aarch64 only: ONNX
+  # Runtime has no armv7hl or i486 build for it, so those RPMs have no
+  # built-in voices. Cached until tools/voices or the SDK release change.
+  voices-core:
+    name: sherpa-onnx aarch64
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+    - name: Cached build
+      id: cache
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: sherpa-aarch64.tar.gz
+        key: sherpa-aarch64-${{ env.RELEASE }}-${{ hashFiles('tools/voices/**') }}
+
+    - name: Free disk space for the SDK image
+      if: steps.cache.outputs.cache-hit != 'true'
+      run: |
+        sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup \
+          /opt/hostedtoolcache/CodeQL /usr/share/swift
+        docker image prune --all --force > /dev/null
+
+    - name: Build sherpa-onnx
+      if: steps.cache.outputs.cache-hit != 'true'
+      run: |
+        sudo apt-get update -qq
+        sudo apt-get install -y -qq --no-install-recommends cmake ninja-build >/dev/null
+        SDK_IMAGE="coderus/sailfishos-platform-sdk:$RELEASE@$SDK_DIGEST" RELEASE=$RELEASE \
+          tools/voices/fetch-sherpa.sh aarch64 "$RUNNER_TEMP/sherpa" "$RUNNER_TEMP/voices-work"
+        tar czf sherpa-aarch64.tar.gz -C "$RUNNER_TEMP/sherpa" .
+
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: sherpa-aarch64
+        path: sherpa-aarch64.tar.gz
+        retention-days: 7
+
   build:
     name: Build ${{ matrix.arch }}
-    needs: comaps-core
+    needs: [comaps-core, voices-core]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -228,14 +277,18 @@ jobs:
         cat harbour-sailmaps/comaps-prebuilt/VERSION
 
     # Piper voices inside the app (CONFIG+=voices, which the spec turns on
-    # when sherpa-prebuilt is present). aarch64 only: sherpa-onnx publishes
-    # no armv7hl or i486 build, so those RPMs have no built-in voices.
-    - name: sherpa-onnx for voices
+    # when sherpa-prebuilt is present). aarch64 only (voices-core).
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      if: matrix.arch == 'aarch64'
+      with:
+        name: sherpa-aarch64
+        path: sherpa
+
+    - name: Unpack sherpa-onnx
       if: matrix.arch == 'aarch64'
       run: |
-        sudo apt-get update -qq
-        sudo apt-get install -y -qq --no-install-recommends cmake ninja-build >/dev/null
-        tools/voices/fetch-sherpa.sh aarch64 harbour-sailmaps/sherpa-prebuilt "$RUNNER_TEMP/voices-work"
+        mkdir harbour-sailmaps/sherpa-prebuilt
+        tar xzf sherpa/sherpa-aarch64.tar.gz -C harbour-sailmaps/sherpa-prebuilt
         cat harbour-sailmaps/sherpa-prebuilt/VERSION
 
     # This is the only build against Sailfish's own Qt 5.6 and compiler; the

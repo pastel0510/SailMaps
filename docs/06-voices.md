@@ -115,13 +115,19 @@ cd harbour-sailmaps && mb2 -t SailfishOS-5.2.0.15-aarch64 build
 
 - **The spec** adds `CONFIG+=voices` when `sherpa-prebuilt/` exists, as it
   does for the CoMaps core.
-- **`fetch-sherpa.sh`** takes:
-  - the libraries and `c-api.h` from the `sherpa-onnx-core` wheel on PyPI
-    (version in `tools/voices/SHERPA_VERSION`). The wheel is a plain zip;
-    no Python runs on the phone.
-  - `espeak-ng-data`, compiled from the espeak-ng fork that this
-    sherpa-onnx version links in (`tools/voices/ESPEAK_COMMIT`), so data and
-    code match.
+- **`fetch-sherpa.sh`** builds sherpa-onnx (`tools/voices/SHERPA_VERSION`)
+  from source:
+  - with the component versions in `tools/voices/components.txt`, which
+    are newer than the ones sherpa-onnx pins (see
+    [08-freshness.md](08-freshness.md)). `sherpa-deps.py` points
+    sherpa-onnx's CMake downloads at them, so the build needs no network
+    once they are fetched.
+  - aarch64 in the Sailfish platform SDK (as the CoMaps core is), x86_64
+    on the host for the tests.
+  - `libonnxruntime.so` is ONNX Runtime as prebuilt for sherpa-onnx
+    (glibc 2.17).
+  - `espeak-ng-data` is compiled from the same espeak-ng source, so data
+    and code match.
 - **Why 1.13.x.** sherpa-onnx 2.0 removed the built-in espeak-ng and expects
   text that is already phonemised, so the version stays on 1.13.x.
 - **Harbour:**
@@ -129,16 +135,18 @@ cd harbour-sailmaps && mb2 -t SailfishOS-5.2.0.15-aarch64 build
     the one place Harbour lets an app keep private libraries. The binary
     finds them through its RPATH.
   - The spec keeps them out of the package's Provides and Requires.
-  - The libraries need only libc, libm, libdl, librt, libpthread, libstdc++
-    and libgcc_s, all on Harbour's list, with glibc 2.17 symbols.
+  - The libraries need only libc, libm, libstdc++ and libgcc_s (ONNX
+    Runtime also libdl, librt, libpthread), all on Harbour's list.
   - Playback uses libQt5Multimedia, which is also allowed.
 - **Size.** About 57 MB unpacked: ONNX Runtime is 35 MB.
-- **Targets.** aarch64 only. sherpa-onnx publishes no armv7hl or i486
-  build, so those RPMs are made without voices.
+- **Targets.** aarch64 only. There is no armv7hl or i486 ONNX Runtime
+  build for sherpa-onnx, so those RPMs are made without voices.
 - **CI:**
-  - The aarch64 RPM is built with voices. Jolla's validator checks it.
-  - The test job fetches the x86_64 wheel, so the suite runs the built-in
-    engine.
+  - The `voices-core` job builds sherpa-onnx for aarch64 (cached until
+    `tools/voices/` changes). The aarch64 RPM is built with it, and Jolla's
+    validator checks it.
+  - The test job builds it for x86_64 (also cached), so the suite runs the
+    built-in engine.
   - The test job also speaks with a real Piper voice (`fi_FI-harri-low`)
     after the app's own conversion.
 

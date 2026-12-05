@@ -4,19 +4,25 @@
 # next to the RPMs (GPL-3.0 and MPL-2.0 ask for the source of what is shipped
 # in binary form).
 #
-# Keep in step with sherpa-onnx's cmake/*.cmake at the tag in SHERPA_VERSION
-# (the wheel is built from it): these are the components compiled into
-# libsherpa-onnx-c-api.so, plus libonnxruntime.so.
+# fetch-sherpa.sh builds sherpa-onnx from its tag with exactly these
+# versions: the last column says where sherpa-onnx's build fetches each one
+# (cmake file:variable prefix, or @parent/file inside another component's
+# source); sherpa-deps.py points it at the pinned source. They are newer than
+# the ones sherpa-onnx pins: SailMaps ships no component more than six months
+# old where a newer release exists (docs/07-licences.md, Freshness).
+# libonnxruntime.so is the prebuilt library sherpa-onnx uses (built from the
+# tag below by the sherpa-onnx project, github.com/csukuangfj/onnxruntime-libs).
 #
-# name | SPDX licence | git URL | ref | licence files in the repository | role
-sherpa-onnx | Apache-2.0 | https://github.com/k2-fsa/sherpa-onnx | refs/tags/v1.13.8 | LICENSE | speech engine (libsherpa-onnx-c-api.so)
-onnxruntime | MIT | https://github.com/microsoft/onnxruntime | refs/tags/v1.28.2 | LICENSE ThirdPartyNotices.txt | neural network runtime (libonnxruntime.so)
-espeak-ng | GPL-3.0-or-later | https://github.com/csukuangfj/espeak-ng | ed530aa113046142eb5115cf2fc9157854d0ffe1 | COPYING COPYING.APACHE COPYING.BSD2 COPYING.UCD | pronunciation, in libsherpa-onnx-c-api.so; espeak-ng-data
-piper-phonemize | MIT | https://github.com/csukuangfj/piper-phonemize | f3ff95afc03640bc1399e113e83361192a2fafb4 | LICENSE.md licenses/uni-algo/LICENSE.md | Piper's phoneme handling, in libsherpa-onnx-c-api.so
-openfst | Apache-2.0 | https://github.com/csukuangfj/openfst | refs/tags/v1.8.5-2026-07-09 | COPYING | in libsherpa-onnx-c-api.so
-kaldi-native-fbank | Apache-2.0 | https://github.com/csukuangfj/kaldi-native-fbank | refs/tags/v1.22.3 | LICENSE | in libsherpa-onnx-c-api.so
-kissfft | BSD-3-Clause | https://github.com/mborgerding/kissfft | febd4caeed32e33ad8b2e0bb5ea77542c40f18ec | COPYING LICENSES/BSD-3-Clause | in libsherpa-onnx-c-api.so (through kaldi-native-fbank)
-kaldi-decoder | Apache-2.0 | https://github.com/k2-fsa/kaldi-decoder | refs/tags/v0.3.0 | LICENSE | in libsherpa-onnx-c-api.so
-simple-sentencepiece | Apache-2.0 | https://github.com/pkufool/simple-sentencepiece | refs/tags/v0.7 | LICENSE | in libsherpa-onnx-c-api.so
-nlohmann-json | MIT | https://github.com/nlohmann/json | refs/tags/v3.12.0 | LICENSE.MIT | in libsherpa-onnx-c-api.so
-eigen | MPL-2.0 | https://gitlab.com/libeigen/eigen.git | refs/tags/5.0.1 | COPYING.MPL2 | in libsherpa-onnx-c-api.so
+# name | SPDX licence | git URL | ref | licence files in the repository | role | where the build fetches it
+sherpa-onnx | Apache-2.0 | https://github.com/k2-fsa/sherpa-onnx | refs/tags/v1.13.8 | LICENSE | speech engine (libsherpa-onnx-c-api.so) | -
+onnxruntime | MIT | https://github.com/microsoft/onnxruntime | refs/tags/v1.28.2 | LICENSE ThirdPartyNotices.txt | neural network runtime (libonnxruntime.so) | -
+espeak-ng | GPL-3.0-or-later | https://github.com/csukuangfj/espeak-ng | ed530aa113046142eb5115cf2fc9157854d0ffe1 | COPYING COPYING.APACHE COPYING.BSD2 COPYING.UCD | pronunciation, in libsherpa-onnx-c-api.so; espeak-ng-data | espeak-ng-for-piper.cmake:espeak_ng
+piper-phonemize | MIT | https://github.com/csukuangfj/piper-phonemize | f3ff95afc03640bc1399e113e83361192a2fafb4 | LICENSE.md licenses/uni-algo/LICENSE.md | Piper's phoneme handling, in libsherpa-onnx-c-api.so | piper-phonemize.cmake:piper_phonemize
+openfst | Apache-2.0 | https://github.com/csukuangfj/openfst | refs/tags/v1.8.5-2026-11-21 | COPYING | in libsherpa-onnx-c-api.so | @kaldifst/cmake/openfst.cmake:openfst openfst.cmake:openfst
+kaldifst | Apache-2.0 | https://github.com/k2-fsa/kaldifst | refs/tags/v1.9.2 | LICENSE | in libsherpa-onnx-c-api.so (through kaldi-decoder) | @kaldi-decoder/cmake/kaldifst.cmake:kaldifst
+kaldi-native-fbank | Apache-2.0 | https://github.com/csukuangfj/kaldi-native-fbank | refs/tags/v1.23.3 | LICENSE | in libsherpa-onnx-c-api.so | kaldi-native-fbank.cmake:kaldi_native_fbank
+kissfft | BSD-3-Clause | https://github.com/mborgerding/kissfft | refs/tags/131.2.0 | COPYING LICENSES/BSD-3-Clause | in libsherpa-onnx-c-api.so (through kaldi-native-fbank) | @kaldi-native-fbank/cmake/kissfft.cmake:kissfft
+kaldi-decoder | Apache-2.0 | https://github.com/k2-fsa/kaldi-decoder | refs/tags/v0.3.2 | LICENSE | in libsherpa-onnx-c-api.so | kaldi-decoder.cmake:kaldi_decoder
+simple-sentencepiece | Apache-2.0 | https://github.com/pkufool/simple-sentencepiece | refs/tags/v0.12 | LICENSE | in libsherpa-onnx-c-api.so | simple-sentencepiece.cmake:simple-sentencepiece
+nlohmann-json | MIT | https://github.com/nlohmann/json | refs/tags/v3.12.0 | LICENSE.MIT | in libsherpa-onnx-c-api.so | json.cmake:json
+eigen | MPL-2.0 | https://gitlab.com/libeigen/eigen.git | refs/tags/5.0.1 | COPYING.MPL2 | in libsherpa-onnx-c-api.so | eigen.cmake:eigen

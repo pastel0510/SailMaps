@@ -9,20 +9,24 @@
 #   WORK  scratch directory (default: a temporary one)
 #
 # What goes in OUT:
-#   lib/       libsherpa-onnx-c-api.so and libonnxruntime.so, from the
-#              sherpa-onnx-core wheel on PyPI (built for glibc 2.17, so they
-#              run on Sailfish OS; they need only libc, libm, libdl, librt,
-#              libpthread, libstdc++ and libgcc_s, all on Harbour's list)
-#   include/   sherpa-onnx/c-api/c-api.h from the same wheel
-#   espeak-ng-data/  compiled from the espeak-ng fork that this sherpa-onnx
-#              version builds in, so the data matches the code
+#   lib/       libsherpa-onnx-c-api.so, built here from sherpa-onnx's tag with
+#              the component versions in components.txt (sherpa-deps.py), and
+#              libonnxruntime.so, the prebuilt ONNX Runtime it links (glibc
+#              2.17). aarch64 is built in the Sailfish platform SDK, so it
+#              runs on Sailfish OS and needs only libraries on Harbour's list
+#              (libc, libm, libstdc++, libgcc_s).
+#   include/   sherpa-onnx/c-api/c-api.h
+#   espeak-ng-data/  compiled from the same espeak-ng source
 #   LICENSES/  every component's licence files, from the exact source it
-#              was built from (components.txt), and COMPONENTS.txt listing
-#              them with their sources
+#              was built from, and COMPONENTS.txt listing them with their
+#              sources
 #
-# sherpa-onnx 2.x no longer phonemises Piper voices itself, so stay on
-# 1.13.x. There is no armv7hl or i486 build of sherpa-onnx-core on PyPI;
-# those targets build without voices.
+# sherpa-onnx 2.x no longer phonemises Piper voices itself (it needs a
+# lexicon per word), so stay on 1.13.x. ONNX Runtime has no armv7hl or i486
+# build here; those targets build without voices.
+#
+# Needs cmake, ninja, git, curl, python3; for aarch64 also docker (SDK_IMAGE,
+# default coderus/sailfishos-platform-sdk:5.2.0.15; RELEASE picks the target).
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/components.sh"
@@ -48,17 +52,53 @@ mkdir -p "$WORK" "$OUT"
 WORK=$(cd "$WORK" && pwd)
 OUT=$(cd "$OUT" && pwd)
 
-# 1. The wheel: plain zip, no Python needed to use what is inside.
-mkdir -p "$WORK/wheel-$ARCH"
-python3 -m pip download -q --no-deps --only-binary=:all: \
-    --platform "manylinux2014_$ARCH" "sherpa-onnx-core==$VERSION" -d "$WORK/wheel-$ARCH"
-rm -rf "$WORK/unpacked-$ARCH"
-mkdir -p "$WORK/unpacked-$ARCH"
-python3 -I -m zipfile -e "$WORK"/wheel-"$ARCH"/sherpa_onnx_core-*.whl "$WORK/unpacked-$ARCH"
-mkdir -p "$OUT/lib" "$OUT/include"
-cp "$WORK/unpacked-$ARCH/sherpa_onnx/lib/libsherpa-onnx-c-api.so" \
-   "$WORK/unpacked-$ARCH/sherpa_onnx/lib/libonnxruntime.so" "$OUT/lib/"
-cp -r "$WORK/unpacked-$ARCH/sherpa_onnx/include/sherpa-onnx" "$OUT/include/"
+# 1. sherpa-onnx, built from source with the pinned components.
+SRC="$WORK/sherpa-src"
+rm -rf "$SRC"
+fetch_tree sherpa-onnx "$(field sherpa-onnx 3)" "$(field sherpa-onnx 4)" "$SRC" --full
+git -C "$SRC" checkout -q -f FETCH_HEAD
+# The archives go inside the tree (sherpa-deps.py names them relative to it);
+# WORK/deps keeps them between runs.
+mkdir -p "$WORK/deps"
+cp -r "$WORK/deps" "$SRC/sailmaps-deps"
+python3 -I "$HERE/sherpa-deps.py" "$SRC" "$SRC/sailmaps-deps" "$HERE/components.txt"
+# Newer kaldi-native-fbank and kaldi-decoder include Eigen themselves too.
+sed -i '1i include_guard(GLOBAL)  # SailMaps: included more than once' "$SRC/cmake/eigen.cmake"
+ORT=$(field onnxruntime 4); ORT=${ORT#refs/tags/v}
+case "$ARCH" in
+    x86_64)  ortcmake=onnxruntime-linux-x86_64.cmake;  ortzip=onnxruntime-linux-x64-glibc2_17-Release-$ORT.zip ;;
+    aarch64) ortcmake=onnxruntime-linux-aarch64.cmake; ortzip=onnxruntime-linux-aarch64-glibc2_17-Release-$ORT.zip ;;
+esac
+[ -s "$SRC/sailmaps-deps/$ortzip" ] || curl -fsSL --retry 3 -o "$SRC/sailmaps-deps/$ortzip" \
+    "https://github.com/csukuangfj/onnxruntime-libs/releases/download/v$ORT/$ortzip"
+python3 -I "$HERE/sherpa-deps.py" --file "$SRC" "$SRC/cmake/$ortcmake" onnxruntime "$SRC/sailmaps-deps/$ortzip"
+cp -rn "$SRC/sailmaps-deps/." "$WORK/deps/"
+OPTS="-DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON -DSHERPA_ONNX_ENABLE_C_API=ON
+ -DSHERPA_ONNX_ENABLE_TTS=ON -DSHERPA_ONNX_ENABLE_PYTHON=OFF -DSHERPA_ONNX_ENABLE_TESTS=OFF
+ -DSHERPA_ONNX_ENABLE_CHECK=OFF -DSHERPA_ONNX_ENABLE_PORTAUDIO=OFF -DSHERPA_ONNX_ENABLE_WEBSOCKET=OFF
+ -DSHERPA_ONNX_ENABLE_BINARY=OFF -DSHERPA_ONNX_BUILD_C_API_EXAMPLES=OFF
+ -DSHERPA_ONNX_ENABLE_SPEAKER_DIARIZATION=OFF -DSHERPA_ONNX_USE_PRE_INSTALLED_ONNXRUNTIME_IF_AVAILABLE=OFF"
+INST="$WORK/install-$ARCH"
+rm -rf "$WORK/build-$ARCH" "$INST"
+if [ "$ARCH" = x86_64 ]; then
+    cmake -S "$SRC" -B "$WORK/build-$ARCH" -G Ninja $OPTS -DCMAKE_INSTALL_PREFIX="$INST" > "$WORK/build-$ARCH.log"
+    cmake --build "$WORK/build-$ARCH" -j"$(nproc)" >> "$WORK/build-$ARCH.log"
+    cmake --install "$WORK/build-$ARCH" >> "$WORK/build-$ARCH.log"
+else
+    chmod -R a+rwX "$WORK"   # the SDK runs as mersdk
+    W=/home/mersdk/work
+    docker run --rm --privileged -v "$WORK":$W "${SDK_IMAGE:-coderus/sailfishos-platform-sdk:5.2.0.15}" bash -c "
+set -e
+T=SailfishOS-${RELEASE:-5.2.0.15}-$ARCH
+sb2 -t \$T cmake -S $W/sherpa-src -B $W/build-$ARCH -G 'Unix Makefiles' $(echo $OPTS) -DCMAKE_INSTALL_PREFIX=$W/install-$ARCH
+sb2 -t \$T cmake --build $W/build-$ARCH -j\$(nproc)
+sb2 -t \$T cmake --install $W/build-$ARCH
+" > "$WORK/build-$ARCH.log" 2>&1 || { tail -40 "$WORK/build-$ARCH.log" >&2; exit 1; }
+fi
+rm -rf "$OUT/lib" "$OUT/include"
+mkdir -p "$OUT/lib" "$OUT/include/sherpa-onnx/c-api"
+cp "$INST/lib/libsherpa-onnx-c-api.so" "$INST/lib/libonnxruntime.so" "$OUT/lib/"
+cp "$INST/include/sherpa-onnx/c-api/c-api.h" "$OUT/include/sherpa-onnx/c-api/"
 
 # 2. espeak-ng-data, compiled on this machine (the data is the same on
 #    every little-endian target).
@@ -88,7 +128,7 @@ list="$OUT/LICENSES/COMPONENTS.txt"
     echo "(voices-sources-*.tar), and can be fetched from these repositories."
     echo
 } > "$list"
-components | while IFS='|' read -r name spdx url ref files role; do
+components | while IFS='|' read -r name spdx url ref files role where; do
     dir="$WORK/licences/$name"
     got=0
     if fetch_tree "$name" "$url" "$ref" "$dir" 2>/dev/null; then
@@ -120,11 +160,12 @@ PY
 done
 {
     echo "espeak-ng-data/ is compiled from the espeak-ng source above."
-    echo "The libraries are the sherpa-onnx-core $VERSION wheel from PyPI (manylinux2014_$ARCH),"
-    echo "which the sherpa-onnx project builds from its tag with the components above."
+    echo "libsherpa-onnx-c-api.so is built from sherpa-onnx $VERSION with the components above"
+    echo "(tools/voices/fetch-sherpa.sh in SailMaps' source); libonnxruntime.so is ONNX Runtime $ORT"
+    echo "as built for sherpa-onnx (github.com/csukuangfj/onnxruntime-libs, $ortzip)."
 } >> "$list"
 {
-    echo "sherpa-onnx-core $VERSION (PyPI, manylinux2014_$ARCH)"
+    echo "sherpa-onnx $VERSION built for $ARCH, onnxruntime $ORT"
     echo "espeak-ng $(field espeak-ng 3) $ESPEAK"
 } > "$OUT/VERSION"
 echo "fetch-sherpa: $OUT ($(du -sh "$OUT" | cut -f1))"

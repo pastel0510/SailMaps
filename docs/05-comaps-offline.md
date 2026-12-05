@@ -115,7 +115,7 @@ either way.
 ## Building
 
 ```
-tools/comaps/fetch.sh WORK                    # pinned commit (COMAPS_COMMIT), patches, generated data
+tools/comaps/fetch.sh WORK                    # pinned commit (COMAPS_COMMIT), newer 3party releases (3party-pins.txt), patches, generated data
 tools/comaps/build-sfos.sh WORK aarch64       # in the SDK image, ~20 min -> WORK/prebuilt-aarch64
 cp -r WORK/prebuilt-aarch64 harbour-sailmaps/comaps-prebuilt
 cd harbour-sailmaps && mb2 -t SailfishOS-5.2.0.15-aarch64 build

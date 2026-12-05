@@ -68,6 +68,8 @@ their own licences (Apache-2.0, MIT, BSD, MPL-2.0, and GPL-3.0-or-later
 for espeak-ng). Their licence texts are installed with the app and shown
 under About → Licences. Each release publishes the complete source of the
 bundled voice components. See [docs/07-licences.md](docs/07-licences.md).
+No bundled component is more than six months old where a newer release
+exists ([docs/08-freshness.md](docs/08-freshness.md)).
 
 ## Status
 

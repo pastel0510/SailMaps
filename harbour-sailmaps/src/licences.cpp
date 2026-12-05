@@ -19,8 +19,8 @@ Licences::Licences(const QString &shareDir, QObject *parent)
         { QStringLiteral("comaps/COMAPS-LICENSE"), QStringLiteral("comaps/COMAPS-NOTICE") });
     add(tr("Libraries in the CoMaps core"), tr("various (ICU, HarfBuzz, FreeType, protobuf, …)"),
         tr("compiled into the app with CoMaps"), QString(),
-        { QStringLiteral("comaps/copyright.html"), QStringLiteral("comaps/HARFBUZZ-COPYING"),
-          QStringLiteral("comaps/MINIZIP-LICENSE") });
+        { QStringLiteral("comaps/copyright.html"), QStringLiteral("comaps/ICU-LICENSE"),
+          QStringLiteral("comaps/HARFBUZZ-COPYING"), QStringLiteral("comaps/MINIZIP-LICENSE") });
 #endif
 
     // The voices build: one line per component (tools/voices/components.txt);

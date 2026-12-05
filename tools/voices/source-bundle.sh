@@ -27,7 +27,7 @@ STAGE="$WORK/$NAME"
 rm -rf "$STAGE"
 mkdir -p "$STAGE"
 
-components | while IFS='|' read -r name spdx url ref files role; do
+components | while IFS='|' read -r name spdx url ref files role where; do
     dir="$WORK/src/$name"
     rm -rf "$dir"
     fetch_tree "$name" "$url" "$ref" "$dir" --full
@@ -37,7 +37,7 @@ components | while IFS='|' read -r name spdx url ref files role; do
 done
 
 mkdir -p "$STAGE/sailmaps-tools-voices"
-cp "$HERE"/*.sh "$HERE"/*.txt "$HERE/SHERPA_VERSION" "$STAGE/sailmaps-tools-voices/"
+cp "$HERE"/*.sh "$HERE"/*.py "$HERE"/*.txt "$HERE/SHERPA_VERSION" "$STAGE/sailmaps-tools-voices/"
 cat > "$STAGE/README.txt" <<EOF
 Source of SailMaps' built-in voices
 ===================================
@@ -49,11 +49,13 @@ SailMaps' voices build (aarch64 RPMs) ships, in /usr/share/harbour-sailmaps:
   espeak-ng-data/               compiled from espeak-ng's source
   licenses/                     the licence of every component
 
-The two libraries are the sherpa-onnx-core $VERSION wheel from PyPI
-(sherpa_onnx/lib/), which the sherpa-onnx project builds from its tag:
-sherpa-onnx's CMake build downloads exactly the component versions listed in
-CONTENTS.txt (see its cmake/*.cmake). ONNX Runtime's own build fetches the
-dependencies listed in its cmake/deps.txt.
+libsherpa-onnx-c-api.so is built from the sherpa-onnx tag with exactly the
+component versions in CONTENTS.txt: sailmaps-tools-voices/fetch-sherpa.sh
+points sherpa-onnx's CMake downloads at them (sherpa-deps.py, with the
+components.txt table) and builds it in the Sailfish OS platform SDK.
+libonnxruntime.so is ONNX Runtime as built from its tag for sherpa-onnx
+(github.com/csukuangfj/onnxruntime-libs); ONNX Runtime's own build fetches
+the dependencies listed in its cmake/deps.txt.
 
 espeak-ng-data/ is made by building espeak-ng's "data" target (CMake), as
 sailmaps-tools-voices/fetch-sherpa.sh does.

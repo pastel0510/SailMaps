@@ -125,7 +125,7 @@ private Q_SLOTS:
             QStringList f = line.split(QLatin1Char('|'));
             for (QString &s : f)
                 s = s.trimmed();
-            QCOMPARE(f.size(), 6);
+            QCOMPARE(f.size(), 7);
             for (const QString &s : f)
                 QVERIFY2(!s.isEmpty(), qPrintable(line));
             QVERIFY2(f.at(2).startsWith(QLatin1String("https://")), qPrintable(line));

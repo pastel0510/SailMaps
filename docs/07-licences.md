@@ -10,7 +10,7 @@ meets each licence's terms.
 | Build | Contains | Licences |
 |---|---|---|
 | Plain (`qmake`) | SailMaps | MIT |
-| `CONFIG+=comaps` | the CoMaps core, compiled in, with its third-party libraries (ICU, FreeType, HarfBuzz, protobuf, expat, jansson, pugixml, minizip, Boost headers, …) | Apache-2.0, plus BSD-2-Clause, BSD-3-Clause, BSL-1.0, FTL, ICU, MIT, Zlib |
+| `CONFIG+=comaps` | the CoMaps core, compiled in, with its third-party libraries (ICU, FreeType, HarfBuzz, protobuf, expat, jansson, pugixml, minizip, Boost headers, …; versions in `tools/comaps/3party-pins.txt`) | Apache-2.0, plus BSD-2-Clause, BSD-3-Clause, BSL-1.0, FTL, MIT, Unicode-3.0 (ICU), Zlib |
 | `CONFIG+=voices` | sherpa-onnx and ONNX Runtime as private libraries, espeak-ng's data; the components compiled into them are in [tools/voices/components.txt](../tools/voices/components.txt) | Apache-2.0, MIT, BSD-3-Clause, MPL-2.0 (Eigen), **GPL-3.0-or-later** (espeak-ng) |
 | `CONFIG+=chum` | SailMaps; MapLibre (mapbox-gl-qml) and Piper are separate Chum packages, not bundled | MIT |
 
@@ -31,8 +31,8 @@ Licence and credits).
   - `LICENSE` (SailMaps);
   - `comaps/COMAPS-LICENSE`, `COMAPS-NOTICE` (Apache-2.0 §4(d)), and
     `copyright.html`, CoMaps' list of its third-party code with their
-    licences, plus `HARFBUZZ-COPYING` and `MINIZIP-LICENSE`, which that list
-    omits (`tools/comaps/package.sh`);
+    licences, plus `ICU-LICENSE` (that of the ICU release used), `HARFBUZZ-COPYING`
+    and `MINIZIP-LICENSE`, which that list omits (`tools/comaps/package.sh`);
   - `licenses/`, every voices component's licence files and
     `COMPONENTS.txt` (`tools/voices/fetch-sherpa.sh`).
 - **The app shows them.** About → pull down → Licences lists every component
@@ -60,7 +60,8 @@ Licence and credits).
 ## Keeping it right
 
 - Changing a voices component means changing `components.txt`, which pins
-  the source that is published. `test/licences` checks that the table is
+  the source that is built and published. Component ages are checked by
+  `tools/check-freshness.py` ([08-freshness.md](08-freshness.md)). `test/licences` checks that the table is
   well formed and matches `SHERPA_VERSION`. `fetch-sherpa.sh` refuses a
   mismatch.
 - A new library in the CoMaps core: check that `copyright.html` covers it,

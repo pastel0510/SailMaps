@@ -54,7 +54,7 @@ $CXX -std=c++23 -DRELEASE -DNDEBUG $EXTRA $INC -M -MT x "$APP/src/comaps/comapsc
 # with strace on the test in test/comaps/); docs/05-comaps-offline.md.
 D=$SRC/data
 cp "$D/classificator.txt" "$D/types.txt" "$D/categories.txt" "$D/countries.txt" \
-   "$D/countries_meta.txt" "$D/packed_polygons.bin" "$D/editor.config" "$D/icudt75l.dat" \
+   "$D/countries_meta.txt" "$D/packed_polygons.bin" "$D/editor.config" "$D"/icudt*l.dat \
    "$D/drules_proto_walking_light.bin" "$OUT/data/"
 [ -e "$D/subtypes.csv" ] && cp "$D/subtypes.csv" "$OUT/data/"
 for dir in sound-strings countries-strings; do
@@ -75,6 +75,9 @@ cp "$D/copyright.html" "$OUT/data/"
 cp "$SRC/LICENSE" "$OUT/data/COMAPS-LICENSE"
 cp "$SRC/NOTICE" "$OUT/data/COMAPS-NOTICE"
 cp "$SRC/3party/harfbuzz/harfbuzz/COPYING" "$OUT/data/HARFBUZZ-COPYING"
+# ICU's own licence for the release in 3party-pins.txt (Unicode-3.0 since
+# ICU 74; copyright.html quotes an older one).
+cp "$SRC/3party/icu/icu/LICENSE" "$OUT/data/ICU-LICENSE"
 sed -n '1,/\*\//p' "$SRC/3party/minizip/src/zip.h" > "$OUT/data/MINIZIP-LICENSE"
 
 cp "$HERE/COMAPS_COMMIT" "$OUT/VERSION"

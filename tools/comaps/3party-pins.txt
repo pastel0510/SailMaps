@@ -1,0 +1,23 @@
+# Newer releases of the libraries CoMaps compiles in, replacing the commits
+# its submodules pin (which are up to two years old). SailMaps' rule: no
+# component older than six months where upstream has a newer release.
+# fetch.sh checks each one out after `git submodule update`.
+#
+# Kept as CoMaps pins them:
+#   3party/protobuf/protobuf  CoMaps' own fork (github.com/comaps/protobuf),
+#                             its generated code depends on it
+#   3party/glaze, gflags, glfw, imgui, glm, just_gtfs, fast_obj, tools/kothic
+#                             fetched for CMake's sake, but nothing of them is
+#                             compiled into the app (tests, desktop UI, tools)
+# fast_double_parser's newest release (v0.8.1) is the one below.
+#
+# path in the CoMaps tree | git URL | tag
+3party/expat                | https://github.com/libexpat/libexpat.git       | R_2_11_0
+3party/harfbuzz/harfbuzz    | https://github.com/harfbuzz/harfbuzz.git       | 15.2.0
+3party/icu/icu              | https://github.com/unicode-org/icu.git         | release-79.1
+3party/jansson/jansson      | https://github.com/akheron/jansson.git         | v2.15.1
+3party/pugixml/pugixml      | https://github.com/zeux/pugixml.git            | v1.16
+3party/utfcpp               | https://github.com/nemtrif/utfcpp.git          | v5.0.0
+3party/Vulkan-Headers       | https://github.com/KhronosGroup/Vulkan-Headers.git | v1.4.370
+3party/fast_double_parser   | https://github.com/lemire/fast_double_parser.git | v0.8.1
+3party/freetype/freetype    | https://github.com/freetype/freetype.git       | VER-2-15-0

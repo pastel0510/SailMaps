@@ -10,7 +10,7 @@ Group:      Applications/Location
 %define sailmaps_voices %(test -e sherpa-prebuilt/lib/libsherpa-onnx-c-api.so && echo 1 || echo 0)
 %if %{sailmaps_comaps}
 %define cfg_comaps CONFIG+=comaps
-%define lic_comaps AND Apache-2.0 AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND FTL AND ICU AND Zlib
+%define lic_comaps AND Apache-2.0 AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND FTL AND Unicode-3.0 AND Zlib
 %endif
 %if %{sailmaps_voices}
 %define cfg_voices CONFIG+=voices
