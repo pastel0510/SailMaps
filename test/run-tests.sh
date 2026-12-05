@@ -4,7 +4,7 @@
 # Needs a desktop Qt 5 with QML, QtPositioning and LocalStorage:
 #   apt-get install -y qtbase5-dev qtdeclarative5-dev qtdeclarative5-dev-tools qml \
 #     qml-module-qtquick2 qml-module-qtquick-window2 qml-module-qtquick-localstorage \
-#     qml-module-qtpositioning dbus
+#     qml-module-qtpositioning dbus desktop-file-utils
 # No Sailfish SDK: QML that imports Sailfish.Silica / Nemo.* runs against
 # test/silica-stub (see test/README.md for what that can and cannot prove).
 set -e
@@ -75,6 +75,12 @@ lint_all() {
 harbour() {
     rc=0
     python3 "$APP/tools/check-desktop.py" "$APP" || rc=$((rc + 1))
+    # The SDK's %install runs this and fails the build on any error.
+    if command -v desktop-file-validate >/dev/null; then
+        desktop-file-validate "$APP/harbour-sailmaps.desktop" || rc=$((rc + 1))
+    else
+        echo "  SKIP  desktop-file-validate (install desktop-file-utils)"
+    fi
     python3 "$APP/tools/check-harbour-imports.py" "$APP/qml" | tail -1 || rc=$((rc + 1))
     python3 "$APP/tools/check-harbour-imports.py" "$APP/qml" >/dev/null || rc=$((rc + 1))
     python3 "$APP/tools/check-harbour-libraries.py" "$APP" >/dev/null || rc=$((rc + 1))
