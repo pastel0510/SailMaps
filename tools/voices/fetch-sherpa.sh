@@ -62,9 +62,6 @@ git -C "$SRC" checkout -q -f FETCH_HEAD
 mkdir -p "$WORK/deps"
 cp -r "$WORK/deps" "$SRC/sailmaps-deps"
 python3 -I "$HERE/sherpa-deps.py" "$SRC" "$SRC/sailmaps-deps" "$HERE/components.txt"
-# show-info.cmake only prints build information, and its lsb_release call
-# never returns under the SDK's sb2.
-: > "$SRC/cmake/show-info.cmake"
 # Newer kaldi-native-fbank and kaldi-decoder include Eigen themselves too.
 sed -i '1i include_guard(GLOBAL)  # SailMaps: included more than once' "$SRC/cmake/eigen.cmake"
 ORT=$(field onnxruntime 4); ORT=${ORT#refs/tags/v}
@@ -88,11 +85,17 @@ if [ "$ARCH" = x86_64 ]; then
     cmake --build "$WORK/build-$ARCH" -j"$(nproc)" >> "$WORK/build-$ARCH.log"
     cmake --install "$WORK/build-$ARCH" >> "$WORK/build-$ARCH.log"
 else
+    # Under the SDK's sb2, CMake waits for ever on a command the target does
+    # not have (sherpa-onnx runs lsb_release, Eigen git): give it ones that
+    # fail at once.
+    mkdir -p "$WORK/sb2-stubs"
+    for cmd in git lsb_release; do printf '#!/bin/sh\nexit 1\n' > "$WORK/sb2-stubs/$cmd"; chmod +x "$WORK/sb2-stubs/$cmd"; done
     chmod -R a+rwX "$WORK"   # the SDK runs as mersdk
     W=/home/mersdk/work
     docker run --rm --privileged -v "$WORK":$W "${SDK_IMAGE:-coderus/sailfishos-platform-sdk:5.2.0.15}" bash -c "
 set -e
 T=SailfishOS-${RELEASE:-5.2.0.15}-$ARCH
+export PATH=$W/sb2-stubs:\$PATH
 sb2 -t \$T cmake -S $W/sherpa-src -B $W/build-$ARCH -G 'Unix Makefiles' $(echo $OPTS) -DCMAKE_INSTALL_PREFIX=$W/install-$ARCH
 sb2 -t \$T cmake --build $W/build-$ARCH -j\$(nproc)
 sb2 -t \$T cmake --install $W/build-$ARCH
