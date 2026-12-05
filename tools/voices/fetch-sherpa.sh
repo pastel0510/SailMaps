@@ -62,6 +62,9 @@ git -C "$SRC" checkout -q -f FETCH_HEAD
 mkdir -p "$WORK/deps"
 cp -r "$WORK/deps" "$SRC/sailmaps-deps"
 python3 -I "$HERE/sherpa-deps.py" "$SRC" "$SRC/sailmaps-deps" "$HERE/components.txt"
+# show-info.cmake only prints build information, and its lsb_release call
+# never returns under the SDK's sb2.
+: > "$SRC/cmake/show-info.cmake"
 # Newer kaldi-native-fbank and kaldi-decoder include Eigen themselves too.
 sed -i '1i include_guard(GLOBAL)  # SailMaps: included more than once' "$SRC/cmake/eigen.cmake"
 ORT=$(field onnxruntime 4); ORT=${ORT#refs/tags/v}
