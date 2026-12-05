@@ -11,14 +11,15 @@ and Python 3. No Sailfish SDK. The exit code is the number of failed groups.
 |---|---|
 | qmllint | every `.qml` and `.js` parses |
 | Harbour gate | desktop file, QML imports, linked libraries, RPM `Requires`, Sailjail permissions and theme icons are all on Jolla's allowlists |
-| C++ layer compiles | `src/` builds with `-Werror`, Harbour and Chum variants (against a `sailfishapp.h` stub) |
+| C++ layer compiles | `src/` builds with `-Werror`, Harbour and Chum variants (against a `sailfishapp.h` stub), and the CoMaps and voices variants when their libraries are present |
 | Geo / Polyline / Navigator | projection, distances, parsing, formatting, polyline codec, the navigation state machine |
 | Provider conformance | Photon, Nominatim, OSM Scout, Valhalla and OSRM answers from `mock_server.py` come out in the `Providers.md` shape; errors and timeouts |
 | MapView render | tile maths and a real render to PNG, checked pixel by pixel (`check_render.py`) |
 | Backend end to end | through the real C++ network factory (`qmlrun/`): search, routing, a whole navigation session with a wrong turn and reroute, arrival, User-Agent, offline cache |
+| Piper voices | a voice converted for sherpa-onnx as sherpa's script would; voice downloads from Piper's catalogue (local HTTP server); with `SHERPA_DIR`, the built-in engine speaking through `Speech` (`voices/`) |
 | Map downloader | CoMaps map catalogue, URL scheme, queue, mirror fallback, checksum, cancel, delete, against a local HTTP server (`mapdownloader/`) |
 | CoMaps engine | the real CoMaps core on CoMaps' test map: routes, via points, cancel, search (`comaps/`); needs `COMAPS_DIR`, see below |
-| Page instantiation | all 24 pages and components create without errors (`pageload/`) |
+| Page instantiation | all 25 pages and components create without errors (`pageload/`) |
 
 ## The CoMaps engine
 
@@ -35,6 +36,19 @@ pointing at a current map (CI fetches Andorra with `tools/comaps/fetch-map.py`)
 it also routes and searches on that. Setting `SAILMAPS_COMAPS_FIXTURE=test/comaps`
 rewrites `fixture-route-car.js`, the real engine's route that
 `tst_providers.qml` checks `CoMaps.js` against.
+
+## The built-in voice engine
+
+`test/voices/` always tests voice conversion and downloads. With sherpa-onnx
+for the desktop it also runs the real engine:
+
+```
+tools/voices/fetch-sherpa.sh x86_64 ~/sherpa-host
+SHERPA_DIR=~/sherpa-host ./test/run-tests.sh
+```
+
+`SAILMAPS_REAL_PIPER` pointing at a folder with a Finnish Piper voice adds a
+run with that voice (CI downloads `fi_FI-harri-low`).
 
 ## What the Silica stub can and cannot prove
 

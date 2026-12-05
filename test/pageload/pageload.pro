@@ -4,5 +4,7 @@ QT += core gui qml quick network
 CONFIG += c++11 console
 CONFIG -= app_bundle
 INCLUDEPATH += ../../harbour-sailmaps/src
-SOURCES += pageload.cpp ../../harbour-sailmaps/src/networkfactory.cpp ../../harbour-sailmaps/src/speech.cpp
-HEADERS += ../../harbour-sailmaps/src/networkfactory.h ../../harbour-sailmaps/src/speech.h
+SOURCES += pageload.cpp ../../harbour-sailmaps/src/networkfactory.cpp ../../harbour-sailmaps/src/speech.cpp \
+    ../../harbour-sailmaps/src/voices/voicedownloader.cpp ../../harbour-sailmaps/src/voices/pipervoice.cpp
+HEADERS += ../../harbour-sailmaps/src/networkfactory.h ../../harbour-sailmaps/src/speech.h \
+    ../../harbour-sailmaps/src/voices/voicedownloader.h

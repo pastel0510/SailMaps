@@ -28,9 +28,11 @@ is unverified. A port is a research project, not a first release. So:
   the 5.2 SDK for every target and need only Harbour-allowed shared libraries
   (`03-comaps-core-spike.md`). Tested off device on CoMaps' test map and, in
   CI, on a current map from CoMaps' servers; not yet on a phone.
-- **Voice:** none in the Harbour build (no TTS is reachable from the
-  sandbox). Chum build (`CONFIG+=chum`): Piper neural voices when `piper`
-  and a voice for the language are installed, else espeak-ng.
+- **Voice (built, see `06-voices.md`):** Piper voices run inside the app
+  through sherpa-onnx (`CONFIG+=voices`, Harbour and Chum, aarch64), with
+  in-app voice downloads. Chum build: also an installed `piper`, else
+  espeak-ng. Builds without either show prompts on screen. Open: the
+  GPL-3.0 espeak-ng inside sherpa-onnx (`06-voices.md`, Licences).
 
 ## Layers
 
@@ -42,6 +44,7 @@ api/{Photon,Nominatim,OsmScout,Valhalla,Osrm,CoMaps}.js   one module per service
 api/Http.js                        XHR with timeout, cancel, error bodies
 js/{Geo,Polyline,Navigator,TileSources}.js          pure logic, no Qt types
 src/ (C++)                         main(), D-Bus activation, network factory, speech
+src/voices/                        Piper voices: sherpa-onnx engine, conversion, downloads
 src/comaps/ (CONFIG+=comaps)       CoMaps engine (worker thread) and map downloader
 ```
 

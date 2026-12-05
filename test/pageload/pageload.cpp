@@ -29,6 +29,31 @@
 
 #include "networkfactory.h"
 #include "speech.h"
+#include "voices/voicedownloader.h"
+
+#include <QFile>
+#include <QTemporaryDir>
+
+class FakeSpeech : public QObject
+{
+    Q_OBJECT
+    Q_PROPERTY(bool available READ available CONSTANT)
+    Q_PROPERTY(QString engine READ engine CONSTANT)
+    Q_PROPERTY(QString language MEMBER m_language)
+    Q_PROPERTY(QString voiceDir READ voiceDir CONSTANT)
+    Q_PROPERTY(bool piperVoices READ piperVoices CONSTANT)
+public:
+    bool available() const { return false; }
+    QString engine() const { return QString(); }
+    QString voiceDir() const { return QStringLiteral("/tmp/voices"); }
+    bool piperVoices() const { return true; }
+public Q_SLOTS:
+    void say(const QString &) {}
+    void stop() {}
+    void rescan() {}
+private:
+    QString m_language;
+};
 
 static QStringList g_messages;
 
@@ -225,10 +250,36 @@ int main(int argc, char *argv[])
 
     FakePageStack pageStack;
     FakeAppService service;
-    Speech speech;    // not a Chum build: available == false, as in Harbour
+    // The Harbour voices build before a voice is downloaded: nothing speaks,
+    // but voices can be downloaded (Settings shows the Voices entry).
+    FakeSpeech speech;
+    // The voices page with a catalogue (cached, no network): one voice
+    // installed, one not. Shown only when Speech.piperVoices, so the page is
+    // loaded directly below.
+    QTemporaryDir voiceTmp;
+    {
+        QDir().mkpath(voiceTmp.path() + QStringLiteral("/cache"));
+        QDir().mkpath(voiceTmp.path() + QStringLiteral("/voices"));
+        QFile cat(voiceTmp.path() + QStringLiteral("/cache/voices.json"));
+        cat.open(QIODevice::WriteOnly);
+        cat.write("{\"en_US-amy-medium\":{\"name\":\"amy\",\"quality\":\"medium\",\"num_speakers\":1,"
+                  "\"language\":{\"family\":\"en\",\"region\":\"US\",\"country_english\":\"United States\"},"
+                  "\"files\":{\"a/en_US-amy-medium.onnx\":{\"size_bytes\":63000000,\"md5_digest\":\"x\"},"
+                  "\"a/en_US-amy-medium.onnx.json\":{\"size_bytes\":5000,\"md5_digest\":\"x\"}}},"
+                  "\"en_GB-vctk-medium\":{\"name\":\"vctk\",\"quality\":\"medium\",\"num_speakers\":109,"
+                  "\"language\":{\"family\":\"en\",\"region\":\"GB\",\"country_english\":\"Great Britain\"},"
+                  "\"files\":{\"b/en_GB-vctk-medium.onnx\":{\"size_bytes\":77000000,\"md5_digest\":\"x\"},"
+                  "\"b/en_GB-vctk-medium.onnx.json\":{\"size_bytes\":5000,\"md5_digest\":\"x\"}}}}");
+        cat.close();
+        QFile(voiceTmp.path() + QStringLiteral("/voices/en_GB-vctk-medium.onnx")).open(QIODevice::WriteOnly);
+        QFile(voiceTmp.path() + QStringLiteral("/voices/en_GB-vctk-medium.onnx.json")).open(QIODevice::WriteOnly);
+    }
+    VoiceDownloader voices(voiceTmp.path() + QStringLiteral("/voices"), voiceTmp.path() + QStringLiteral("/cache"), "test");
+    voices.setLanguage(QStringLiteral("en_US"));
     engine.rootContext()->setContextProperty(QStringLiteral("pageStack"), &pageStack);
     engine.rootContext()->setContextProperty(QStringLiteral("AppService"), &service);
     engine.rootContext()->setContextProperty(QStringLiteral("Speech"), &speech);
+    engine.rootContext()->setContextProperty(QStringLiteral("voiceDownloader"), &voices);
     engine.rootContext()->setContextProperty(QStringLiteral("appVersion"), QStringLiteral("test"));
     engine.rootContext()->setContextProperty(QStringLiteral("chumBuild"), false);
     engine.rootContext()->setContextProperty(QStringLiteral("vectorMapsAvailable"), false);

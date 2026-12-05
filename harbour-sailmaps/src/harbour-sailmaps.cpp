@@ -18,6 +18,7 @@
 #include "dbusservice.h"
 #include "networkfactory.h"
 #include "speech.h"
+#include "voices/voicedownloader.h"
 
 #include <QFile>
 #include <QLocale>
@@ -53,11 +54,26 @@ int main(int argc, char *argv[])
     static MapsNetworkAccessManagerFactory namFactory;
     view->engine()->setNetworkAccessManagerFactory(&namFactory);
 
-    Speech *speech = new Speech(app.data());
+    // Piper voices: built in with CONFIG+=voices (espeak-ng-data installed
+    // with the app), or a `piper` executable in the Chum build.
+    QString espeakData = QString::fromLocal8Bit(qgetenv("SAILMAPS_ESPEAK_DATA"));
+    if (espeakData.isEmpty()) espeakData = SailfishApp::pathTo(QStringLiteral("espeak-ng-data")).toLocalFile();
+    Speech *speech = new Speech(app.data(), QStringList(), QStringList(), espeakData);
+    VoiceDownloader *voices = new VoiceDownloader(
+        speech->voiceDir(), QStandardPaths::writableLocation(QStandardPaths::CacheLocation),
+        QByteArrayLiteral(SAILMAPS_USER_AGENT), app.data());
+    voices->setLanguage(QLocale().name());
+    QObject::connect(voices, &VoiceDownloader::voicesChanged, speech, &Speech::rescan);
 
     QQmlContext *ctx = view->rootContext();
     ctx->setContextProperty(QStringLiteral("AppService"), service);
     ctx->setContextProperty(QStringLiteral("Speech"), speech);
+    ctx->setContextProperty(QStringLiteral("voiceDownloader"), voices);
+#ifdef SAILMAPS_VOICES
+    ctx->setContextProperty(QStringLiteral("builtInVoices"), true);   // About credits
+#else
+    ctx->setContextProperty(QStringLiteral("builtInVoices"), false);
+#endif
     ctx->setContextProperty(QStringLiteral("appVersion"), QStringLiteral(SAILMAPS_VERSION));
 #ifdef SAILMAPS_CHUM
     ctx->setContextProperty(QStringLiteral("chumBuild"), true);

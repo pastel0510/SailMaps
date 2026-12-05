@@ -34,6 +34,12 @@ Page {
                       + qsTr("Search by Photon (komoot) or Nominatim; routes by Valhalla or OSRM, on servers run by "
                              + "FOSSGIS and the OSM community, free and without guarantees. Offline maps, search and "
                              + "routing through OSM Scout Server.")
+                      + (typeof builtInVoices !== "undefined" && builtInVoices
+                         ? "<br><br>" + qsTr("Voices run on sherpa-onnx (Apache License 2.0) and ONNX Runtime (MIT), "
+                                             + "with espeak-ng (GNU GPL 3.0) for pronunciation; voices from the Piper "
+                                             + "project, each under its own licence. Licence texts are in %1.")
+                                         .arg("/usr/share/harbour-sailmaps/licenses")
+                         : "")
                       + "<br><br>MIT licence · <a href=\"https://github.com/pastel0510/SailMaps\">github.com/pastel0510/SailMaps</a>"
             }
         }

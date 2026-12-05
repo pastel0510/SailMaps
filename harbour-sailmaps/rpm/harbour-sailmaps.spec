@@ -7,6 +7,12 @@ License:    MIT
 URL:        https://github.com/pastel0510/SailMaps
 Source0:    %{name}-%{version}.tar.bz2
 
+# The voices build bundles sherpa-onnx and onnxruntime in
+# %%{_datadir}/%%{name}/lib (Harbour's place for private libraries). Keep
+# them out of the package's Provides and Requires: Harbour allows neither.
+%define __provides_exclude_from ^%{_datadir}/.*$
+%define __requires_exclude ^(libsherpa-onnx-c-api|libonnxruntime)\\.so.*$
+
 # Do not change: altering Vendor breaks the SailfishOS update path.
 Vendor:     meego
 
@@ -23,7 +29,7 @@ BuildRequires:  pkgconfig(Qt5Qml)
 BuildRequires:  pkgconfig(Qt5Quick)
 BuildRequires:  pkgconfig(Qt5Network)
 BuildRequires:  pkgconfig(Qt5DBus)
-# Linked only by the Chum build (CONFIG+=chum: Piper prompts via QSoundEffect).
+# Linked by the Chum and voices builds (Piper prompts play via QSoundEffect).
 BuildRequires:  pkgconfig(Qt5Multimedia)
 BuildRequires:  desktop-file-utils
 BuildRequires:  qt5-qttools-linguist
@@ -61,7 +67,10 @@ Url:
 %build
 # CoMaps' offline routing and search are linked in when a prebuilt core is
 # next to the sources (tools/comaps/build-sfos.sh; CI unpacks it there).
-%qmake5 %{?sailmaps_chum:CONFIG+=chum} $(test -e comaps-prebuilt/lib/librouting.a && echo CONFIG+=comaps)
+# Likewise Piper voices, when sherpa-onnx is (tools/voices/fetch-sherpa.sh).
+%qmake5 %{?sailmaps_chum:CONFIG+=chum} \
+    $(test -e comaps-prebuilt/lib/librouting.a && echo CONFIG+=comaps) \
+    $(test -e sherpa-prebuilt/lib/libsherpa-onnx-c-api.so && echo CONFIG+=voices)
 %make_build
 
 %install

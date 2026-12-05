@@ -143,13 +143,22 @@ Page {
                 checked: page.s.voice && Backend.voiceAvailable
                 description: Backend.voiceAvailable
                              ? qsTr("Spoken with %1").arg(Speech.engine)
+                             : Backend.voiceDownloads ? qsTr("Download a voice to hear prompts")
                              : (chumBuild ? qsTr("Install espeak-ng from Chum to hear prompts")
                                           : qsTr("Sailfish OS offers store apps no speech engine; prompts are shown on screen"))
                 onCheckedChanged: if (Backend.voiceAvailable && checked !== page.s.voice) Backend.setSetting("voice", checked)
             }
+            ValueButton {
+                // Voices build, or Chum with piper: natural Piper voices.
+                visible: !!Backend.voiceDownloads
+                label: qsTr("Voices")
+                value: Backend.voiceAvailable && Speech.engine.indexOf("Piper") === 0 ? Speech.engine.replace(/^Piper \((.*)\)$/, "$1")
+                                                                                       : qsTr("Download")
+                onClicked: pageStack.push(Qt.resolvedUrl("VoicesPage.qml"))
+            }
             Label {
-                // Chum build only: where natural-sounding Piper voices go.
-                visible: chumBuild
+                // Chum build without piper: how to get natural voices.
+                visible: chumBuild && !Backend.voiceDownloads
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap

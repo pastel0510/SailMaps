@@ -25,6 +25,12 @@ comaps {
     include(comaps.pri)
 }
 
+# `CONFIG+=voices` runs Piper voices inside the app through sherpa-onnx
+# (src/voices/, voices.pri). Allowed in both builds; aarch64 only for now.
+voices {
+    include(voices.pri)
+}
+
 # No `CONFIG += link_pkgconfig` here: it breaks sailfishapp.prf's linking
 # (NzbSail docs/09, "What the first real SDK build found").
 
@@ -32,13 +38,17 @@ SOURCES += \
     src/harbour-sailmaps.cpp \
     src/dbusservice.cpp \
     src/networkfactory.cpp \
-    src/speech.cpp
+    src/speech.cpp \
+    src/voices/pipervoice.cpp \
+    src/voices/voicedownloader.cpp
 
 HEADERS += \
     src/appinfo.h \
     src/dbusservice.h \
     src/networkfactory.h \
-    src/speech.h
+    src/speech.h \
+    src/voices/pipervoice.h \
+    src/voices/voicedownloader.h
 
 DISTFILES += \
     harbour-sailmaps.desktop \
@@ -48,6 +58,7 @@ DISTFILES += \
     $$files(qml/*.js, true) \
     qml/api/qmldir \
     comaps.pri \
+    voices.pri \
     qml/api/Providers.md
 
 SAILFISHAPP_ICONS = 86x86 108x108 128x128 172x172 256x256

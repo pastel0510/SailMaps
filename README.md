@@ -13,9 +13,12 @@ OpenStreetMap data.
   maps (Menu → Offline maps), in builds made with the CoMaps core
 - Or offline through [OSM Scout Server](https://openrepos.net/content/rinigus/osm-scout-server),
   picked in Settings for tiles, search and routing
+- Spoken prompts with natural Piper voices, downloaded in the app and run
+  on the phone (Settings → Voices), in aarch64 builds made with voices;
+  otherwise the prompts are shown on screen
 - SailfishOS:Chum build extras: vector maps (MapLibre, when the
-  `mapboxgl-qml` plugin is installed) and voice prompts (Piper neural voices,
-  or espeak-ng); the Harbour build shows prompts on screen
+  `mapboxgl-qml` plugin is installed) and voice prompts through an installed
+  `piper` or espeak-ng
 - English and Finnish
 
 No account, no tracking. Requests go only to the services chosen in Settings.
@@ -29,7 +32,8 @@ No account, no tracking. Requests go only to the services chosen in Settings.
   [architecture and roadmap](docs/02-architecture.md),
   [CoMaps core build spike](docs/03-comaps-core-spike.md),
   [vector maps](docs/04-vector-maps.md),
-  [offline maps with the CoMaps core](docs/05-comaps-offline.md)
+  [offline maps with the CoMaps core](docs/05-comaps-offline.md),
+  [voices](docs/06-voices.md)
 
 ## Building
 
@@ -44,14 +48,17 @@ Add `CONFIG+=chum` to qmake for the Chum variant (vector maps, voice).
 For offline maps, build CoMaps' core first and put it in
 `harbour-sailmaps/comaps-prebuilt` (`tools/comaps/`, see
 [docs/05-comaps-offline.md](docs/05-comaps-offline.md)); the spec then links
-it in. CI
+it in. Likewise for voices: `tools/voices/fetch-sherpa.sh aarch64
+harbour-sailmaps/sherpa-prebuilt` (see [docs/06-voices.md](docs/06-voices.md),
+which also has a licence question to settle). CI
 (`.github/workflows/build.yml`) builds aarch64, armv7hl and i486 RPMs, runs
 the tests and Jolla's Harbour validator, runs the app with the real Silica
 in the SDK and screenshots it (`test/silica-run/`), and publishes a release on tags.
 
-Piper voices (Chum build): install `piper`, then put a voice's `.onnx` and
-`.onnx.json` (from the Piper voices collection, e.g. `fi_FI-harri-medium`)
-in `~/.local/share/org.sailmaps/SailMaps/voices/`.
+Piper voices: download them in Settings → Voices. They are stored in
+`~/.local/share/org.sailmaps/SailMaps/voices/`; a voice's `.onnx` and
+`.onnx.json` copied there by hand work too (in the Chum build, with an
+installed `piper`).
 
 ## Status
 

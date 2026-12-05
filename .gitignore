@@ -26,3 +26,4 @@ test/.silica-hybrid/
 
 # Prebuilt CoMaps core (tools/comaps/), linked with CONFIG+=comaps
 harbour-sailmaps/comaps-prebuilt/
+harbour-sailmaps/sherpa-prebuilt/

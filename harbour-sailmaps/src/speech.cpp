@@ -7,15 +7,37 @@
 #include <QStringList>
 #include <QUrl>
 
-#ifdef SAILMAPS_CHUM
+#if defined(SAILMAPS_CHUM) || defined(SAILMAPS_VOICES)
+#define SAILMAPS_PLAYBACK
 #include <QSoundEffect>
 #endif
 
-Speech::Speech(QObject *parent, const QStringList &voiceDirs, const QStringList &searchPath)
+#ifdef SAILMAPS_VOICES
+#include "voices/pipervoice.h"
+#include "voices/sherpatts.h"
+#endif
+
+Speech::Speech(QObject *parent, const QStringList &voiceDirs, const QStringList &searchPath,
+               const QString &espeakData)
     : QObject(parent)
     , m_voiceDirs(voiceDirs.isEmpty() ? defaultVoiceDirs() : voiceDirs)
     , m_searchPath(searchPath)
 {
+#ifdef SAILMAPS_VOICES
+    if (QFileInfo(espeakData + QStringLiteral("/phontab")).isFile()) {
+        m_builtIn = new SherpaTts(espeakData, this);
+        connect(m_builtIn, &SherpaTts::finished, this, [this](int, const QString &wav, const QString &message) {
+            if (wav.isEmpty()) {
+                emit error(message);
+                return;
+            }
+            emit synthesized(wav);
+            play(wav);
+        });
+    }
+#else
+    Q_UNUSED(espeakData)
+#endif
 #ifdef SAILMAPS_CHUM
     for (const QString &c : { QStringLiteral("espeak-ng"), QStringLiteral("espeak") }) {
         m_espeak = QStandardPaths::findExecutable(c, m_searchPath);
@@ -48,10 +70,27 @@ void Speech::setLanguage(const QString &lang)
     chooseEngine();
 }
 
+bool Speech::piperVoices() const
+{
+    return m_builtIn || !m_piper.isEmpty();
+}
+
 void Speech::chooseEngine()
 {
     const QString before = m_engine;
-    m_piperModel = m_piper.isEmpty() ? QString() : piperModelFor(m_language, m_voiceDirs);
+    m_useBuiltIn = false;
+    m_piperModel = piperVoices() ? piperModelFor(m_language, m_voiceDirs) : QString();
+#ifdef SAILMAPS_VOICES
+    if (m_builtIn && !m_piperModel.isEmpty()) {
+        QString why;
+        m_useBuiltIn = PiperVoice::prepare(m_piperModel, &why);
+        if (!m_useBuiltIn) {
+            emit error(why);
+            if (m_piper.isEmpty())
+                m_piperModel.clear();
+        }
+    }
+#endif
     if (!m_piperModel.isEmpty())
         m_engine = QStringLiteral("Piper (%1)").arg(QFileInfo(m_piperModel).completeBaseName());
     else if (!m_espeak.isEmpty())
@@ -110,7 +149,9 @@ void Speech::say(const QString &text)
     if (!available() || text.trimmed().isEmpty())
         return;
     stop();
-    if (!m_piperModel.isEmpty())
+    if (m_useBuiltIn)
+        sayBuiltIn(text);
+    else if (!m_piperModel.isEmpty())
         sayPiper(text);
     else
         sayEspeak(text);
@@ -127,15 +168,42 @@ void Speech::sayEspeak(const QString &text)
                                           << text);
 }
 
-void Speech::sayPiper(const QString &text)
+QString Speech::nextWav()
 {
-    // Short flags: both the C++ piper and the Python piper1 accept
-    // -m <model> -f <output.wav> and read the text from stdin.
     const QString dir = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
     QDir().mkpath(dir);
     // Alternate between two files so a new prompt never overwrites the one
     // QSoundEffect may still hold open.
-    const QString wav = QStringLiteral("%1/prompt-%2.wav").arg(dir).arg(++m_serial % 2);
+    return QStringLiteral("%1/prompt-%2.wav").arg(dir).arg(++m_serial % 2);
+}
+
+void Speech::play(const QString &wav)
+{
+#ifdef SAILMAPS_PLAYBACK
+    if (!m_player)
+        m_player = new QSoundEffect(this);
+    m_player->setSource(QUrl());   // force a reload of the same path
+    m_player->setSource(QUrl::fromLocalFile(wav));
+    m_player->play();
+#else
+    Q_UNUSED(wav)
+#endif
+}
+
+void Speech::sayBuiltIn(const QString &text)
+{
+#ifdef SAILMAPS_VOICES
+    m_builtIn->synthesize(m_piperModel, text, nextWav());
+#else
+    Q_UNUSED(text)
+#endif
+}
+
+void Speech::sayPiper(const QString &text)
+{
+    // Short flags: both the C++ piper and the Python piper1 accept
+    // -m <model> -f <output.wav> and read the text from stdin.
+    const QString wav = nextWav();
     QProcess *proc = new QProcess(this);
     m_proc = proc;
     connect(proc, static_cast<void (QProcess::*)(int, QProcess::ExitStatus)>(&QProcess::finished),
@@ -149,13 +217,7 @@ void Speech::sayPiper(const QString &text)
             return;
         }
         emit synthesized(wav);
-#ifdef SAILMAPS_CHUM
-        if (!m_player)
-            m_player = new QSoundEffect(this);
-        m_player->setSource(QUrl());   // force a reload of the same path
-        m_player->setSource(QUrl::fromLocalFile(wav));
-        m_player->play();
-#endif
+        play(wav);
     });
     proc->start(m_piper, QStringList() << QStringLiteral("-m") << m_piperModel
                                        << QStringLiteral("-f") << wav);
@@ -176,7 +238,11 @@ void Speech::stop()
         }
         p->deleteLater();
     }
-#ifdef SAILMAPS_CHUM
+#ifdef SAILMAPS_VOICES
+    if (m_builtIn)
+        m_builtIn->cancel();
+#endif
+#ifdef SAILMAPS_PLAYBACK
     if (m_player)
         m_player->stop();
 #endif

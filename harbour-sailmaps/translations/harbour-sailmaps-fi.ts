@@ -33,36 +33,41 @@
         <source>Search by Photon (komoot) or Nominatim; routes by Valhalla or OSRM, on servers run by FOSSGIS and the OSM community, free and without guarantees. Offline maps, search and routing through OSM Scout Server.</source>
         <translation>Haku: Photon (komoot) tai Nominatim; reitit: Valhalla tai OSRM, FOSSGISin ja OSM-yhteisön palvelimilla, maksutta ja ilman takuita. Kartat, haku ja reititys ilman verkkoa OSM Scout Serverin kautta.</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/AboutPage.qml" line="38" />
+        <source>Voices run on sherpa-onnx (Apache License 2.0) and ONNX Runtime (MIT), with espeak-ng (GNU GPL 3.0) for pronunciation; voices from the Piper project, each under its own licence. Licence texts are in %1.</source>
+        <translation>Äänet toimivat sherpa-onnxilla (Apache License 2.0) ja ONNX Runtimella (MIT), ääntämisessä apuna espeak-ng (GNU GPL 3.0); äänet ovat Piper-projektilta, kukin omalla lisenssillään. Lisenssitekstit ovat hakemistossa %1.</translation>
+    </message>
 </context>
 <context>
     <name>Backend</name>
     <message>
-        <location filename="../qml/api/Backend.qml" line="103" />
+        <location filename="../qml/api/Backend.qml" line="107" />
         <source>Coordinates</source>
         <translation>Koordinaatit</translation>
     </message>
     <message>
-        <location filename="../qml/api/Backend.qml" line="133" />
+        <location filename="../qml/api/Backend.qml" line="137" />
         <source>Waiting for position</source>
         <translation>Odotetaan sijaintia</translation>
     </message>
     <message>
-        <location filename="../qml/api/Backend.qml" line="150" />
+        <location filename="../qml/api/Backend.qml" line="154" />
         <source>The router returned an unusable route</source>
         <translation>Reitityspalvelu palautti käyttökelvottoman reitin</translation>
     </message>
     <message>
-        <location filename="../qml/api/Backend.qml" line="162" />
+        <location filename="../qml/api/Backend.qml" line="166" />
         <source>Routing failed</source>
         <translation>Reititys epäonnistui</translation>
     </message>
     <message>
-        <location filename="../qml/api/Backend.qml" line="230" />
+        <location filename="../qml/api/Backend.qml" line="234" />
         <source>Recalculating route</source>
         <translation>Lasketaan reitti uudelleen</translation>
     </message>
     <message>
-        <location filename="../qml/api/Backend.qml" line="233" />
+        <location filename="../qml/api/Backend.qml" line="237" />
         <source>You have arrived at your destination</source>
         <translation>Olet perillä</translation>
     </message>
@@ -491,7 +496,9 @@
         <location filename="../qml/pages/OfflineMapsPage.qml" line="59" />
         <source>%n more waiting</source>
         <translation>
-            <numerusform>%n odottaa lisää</numerusform><numerusform>%n odottaa lisää</numerusform></translation>
+            <numerusform>%n odottaa lisää</numerusform>
+            <numerusform>%n odottaa lisää</numerusform>
+        </translation>
     </message>
     <message>
         <location filename="../qml/pages/OfflineMapsPage.qml" line="69" />
@@ -837,26 +844,41 @@
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="146" />
+        <source>Download a voice to hear prompts</source>
+        <translation>Lataa ääni kuullaksesi ohjeet</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="147" />
         <source>Install espeak-ng from Chum to hear prompts</source>
         <translation>Asenna espeak-ng Chumista kuullaksesi ohjeet</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="147" />
+        <location filename="../qml/pages/SettingsPage.qml" line="148" />
         <source>Sailfish OS offers store apps no speech engine; prompts are shown on screen</source>
         <translation>Sailfish OS ei tarjoa kaupan sovelluksille puhemoottoria; ohjeet näytetään ruudulla</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="158" />
+        <location filename="../qml/pages/SettingsPage.qml" line="154" />
+        <source>Voices</source>
+        <translation>Äänet</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="156" />
+        <source>Download</source>
+        <translation>Lataa</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="167" />
         <source>For natural voices install piper and put a Piper voice (.onnx and .onnx.json) for your language in %1</source>
         <translation>Luonnollisempaa puhetta varten asenna piper ja lisää kielesi Piper-ääni (.onnx ja .onnx.json) kansioon %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="162" />
+        <location filename="../qml/pages/SettingsPage.qml" line="171" />
         <source>Keep the screen on while navigating</source>
         <translation>Pidä näyttö päällä navigoinnin aikana</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="167" />
+        <location filename="../qml/pages/SettingsPage.qml" line="176" />
         <source>Turn the map with the direction of travel</source>
         <translation>Käännä karttaa kulkusuunnan mukaan</translation>
     </message>
@@ -867,6 +889,136 @@
         <location filename="../qml/api/Valhalla.js" line="125" />
         <source>No route in the response</source>
         <translation>Vastauksessa ei ole reittiä</translation>
+    </message>
+</context>
+<context>
+    <name>VoiceDownloader</name>
+    <message>
+        <location filename="../src/voices/voicedownloader.cpp" line="180" />
+        <source>Cannot load the voice list: %1</source>
+        <translation>Äänilistaa ei voi ladata: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/voices/voicedownloader.cpp" line="182" />
+        <source>The voice list is damaged</source>
+        <translation>Äänilista on vioittunut</translation>
+    </message>
+    <message>
+        <location filename="../src/voices/voicedownloader.cpp" line="201" />
+        <source>Unknown voice %1</source>
+        <translation>Tuntematon ääni %1</translation>
+    </message>
+    <message>
+        <location filename="../src/voices/voicedownloader.cpp" line="225" />
+        <location filename="../src/voices/voicedownloader.cpp" line="282" />
+        <source>Cannot write %1</source>
+        <translation>Ei voi kirjoittaa: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/voices/voicedownloader.cpp" line="261" />
+        <source>The voice server does not have this voice</source>
+        <translation>Äänipalvelimella ei ole tätä ääntä</translation>
+    </message>
+    <message>
+        <location filename="../src/voices/voicedownloader.cpp" line="269" />
+        <source>The downloaded voice is damaged</source>
+        <translation>Ladattu ääni on vioittunut</translation>
+    </message>
+</context>
+<context>
+    <name>VoicesPage</name>
+    <message>
+        <location filename="../qml/pages/VoicesPage.qml" line="22" />
+        <source>%1 MB</source>
+        <translation>%1 Mt</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/VoicesPage.qml" line="25" />
+        <source>lowest quality</source>
+        <translation>heikoin laatu</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/VoicesPage.qml" line="26" />
+        <source>low quality</source>
+        <translation>heikko laatu</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/VoicesPage.qml" line="27" />
+        <source>medium quality</source>
+        <translation>keskitason laatu</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/VoicesPage.qml" line="28" />
+        <source>high quality</source>
+        <translation>korkea laatu</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/VoicesPage.qml" line="42" />
+        <source>Refresh the list</source>
+        <translation>Päivitä lista</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/VoicesPage.qml" line="51" />
+        <source>Voices</source>
+        <translation>Äänet</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/VoicesPage.qml" line="52" />
+        <source>Natural voices from the Piper project</source>
+        <translation>Luonnollisia ääniä Piper-projektilta</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/VoicesPage.qml" line="69" />
+        <source>A voice is spoken by the phone itself, with no network. Medium quality suits most phones.</source>
+        <translation>Puhelin tuottaa äänen itse, ilman verkkoa. Keskitason laatu sopii useimpiin puhelimiin.</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/VoicesPage.qml" line="96" />
+        <source>%n speakers</source>
+        <translation>
+            <numerusform>%n puhuja</numerusform>
+            <numerusform>%n puhujaa</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/VoicesPage.qml" line="105" />
+        <source>starting</source>
+        <translation>aloitetaan</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/VoicesPage.qml" line="106" />
+        <source>in use</source>
+        <translation>käytössä</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/VoicesPage.qml" line="107" />
+        <source>installed</source>
+        <translation>asennettu</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/VoicesPage.qml" line="118" />
+        <source>Delete</source>
+        <translation>Poista</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/VoicesPage.qml" line="119" />
+        <source>Deleting</source>
+        <translation>Poistetaan</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/VoicesPage.qml" line="127" />
+        <source>No voices for this language</source>
+        <translation>Tälle kielelle ei ole ääniä</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/VoicesPage.qml" line="127" />
+        <source>The voice list is not loaded</source>
+        <translation>Äänilistaa ei ole ladattu</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/VoicesPage.qml" line="128" />
+        <source>Pull down to try again</source>
+        <translation>Vedä alas yrittääksesi uudelleen</translation>
     </message>
 </context>
 </TS>

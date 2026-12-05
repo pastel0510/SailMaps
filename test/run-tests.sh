@@ -119,6 +119,19 @@ compile_check() {
     else
         echo "  SKIP  CoMaps variant (no COMAPS_DIR)"
     fi
+    if [ -n "$SHERPA_DIR" ]; then
+        build "$HERE/cpp" compile-check.pro "CONFIG+=voices" && echo "  Voices variant compiles and links"
+    else
+        echo "  SKIP  Voices variant (no SHERPA_DIR)"
+    fi
+}
+
+# Piper voices: preparing a voice, downloads, and (with SHERPA_DIR, from
+# tools/voices/fetch-sherpa.sh x86_64 DIR) the built-in engine speaking.
+voices() {
+    build "$HERE/voices" voices.pro && "$HERE/voices/.build/tst_voices" 2>&1 \
+      | grep -E '^(PASS|FAIL|XFAIL|SKIP|Totals|QINFO)|Loc:'
+    "$HERE/voices/.build/tst_voices" >/dev/null 2>&1
 }
 
 # The CoMaps engine on CoMaps' test map. Needs a host build of the core:
@@ -137,6 +150,7 @@ group "qmllint"                       lint_all
 group "Harbour gate (source tree)"    harbour
 group "C++ layer compiles"            compile_check
 group "Speech engines (Chum)"         speech
+group "Piper voices"                  voices
 group "Map downloader (CoMaps maps)" build "$HERE/mapdownloader" mapdownloader.pro
 group "Map downloader run"            "$HERE/mapdownloader/.build/tst_mapdownloader"
 group "CoMaps engine"                 comaps_engine

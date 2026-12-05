@@ -46,6 +46,10 @@ Item {
     readonly property string geocoderId: Providers.effective(Providers.GEOCODERS, settings.geocoder, caps, Providers.DEFAULT_GEOCODER)
     readonly property string routerId: Providers.effective(Providers.ROUTERS, settings.router, caps, Providers.DEFAULT_ROUTER)
     readonly property bool voiceAvailable: typeof Speech !== "undefined" && Speech !== null && Speech.available
+    // Piper voices can be downloaded (voices build, or Chum with piper).
+    readonly property var voiceDownloads: typeof voiceDownloader !== "undefined" && voiceDownloader !== null
+                                          && typeof Speech !== "undefined" && Speech !== null && Speech.piperVoices
+                                          ? voiceDownloader : null
     // Locale for router instructions and the geocoder ("fi-FI").
     property string locale: Qt.locale().name.replace("_", "-")
 
@@ -299,7 +303,10 @@ Item {
     Component.onCompleted: {
         Http.installTimerFactory(_makeTimer)
         settings = Db.settings()
-        if (voiceAvailable) Speech.language = locale
+        // Also when no engine speaks yet: a voice downloaded later is
+        // looked up for this language.
+        if (typeof Speech !== "undefined" && Speech !== null) Speech.language = locale
+        if (voiceDownloads) voiceDownloads.language = locale
         ready = true
     }
 }

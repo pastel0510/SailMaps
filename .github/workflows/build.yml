@@ -59,7 +59,9 @@ jobs:
 
     - name: Build the CoMaps core (host)
       if: steps.comaps-host.outputs.cache-hit != 'true'
-      run: tools/comaps/build-host.sh "$HOME/comaps-host"
+      run: |
+        mkdir -p "$HOME/comaps-host"
+        tools/comaps/build-host.sh "$HOME/comaps-host"
 
     # A current map from CoMaps' servers, fetched as the app does, so the
     # engine is tested on today's map format and not only on the 2021 test
@@ -72,14 +74,21 @@ jobs:
         elif [ $rc -eq 2 ]; then echo "::warning::no CoMaps map server answered; the real-map test is skipped"
         else exit $rc; fi
 
+    # sherpa-onnx for the desktop (tools/voices/fetch-sherpa.sh), so the
+    # suite runs the built-in voice engine too.
+    - name: sherpa-onnx (host)
+      run: tools/voices/fetch-sherpa.sh x86_64 "$HOME/sherpa-host" "$RUNNER_TEMP/voices-work"
+
     - name: Run the suite
       run: |
         export COMAPS_DIR="$HOME/comaps-host/prebuilt"
         export SAILMAPS_TEST_MWM="$COMAPS_DIR/test-maps/minsk-pass.mwm"
+        export SHERPA_DIR="$HOME/sherpa-host"
         ./test/run-tests.sh
 
-    # The Chum build's Piper engine against the real Piper CLI and a real
-    # voice (run-tests.sh uses a fake piper). Small "low" voice: ~60 MB.
+    # A real voice (run-tests.sh uses fakes), small "low" (~60 MB): the Chum
+    # build's engine through the real Piper CLI, and the built-in engine
+    # (sherpa-onnx) after the app's own conversion of the voice.
     - name: Real Piper voice
       run: |
         python3 -m venv "$RUNNER_TEMP/piper"
@@ -91,6 +100,8 @@ jobs:
         done
         PATH="$RUNNER_TEMP/piper/bin:$PATH" SAILMAPS_REAL_PIPER="$RUNNER_TEMP/voices" \
           QT_QPA_PLATFORM=offscreen ./test/speech/.build/tst_speech realPiper
+        SAILMAPS_REAL_PIPER="$RUNNER_TEMP/voices" \
+          QT_QPA_PLATFORM=offscreen ./test/voices/.build/tst_voices builtInRealVoice
 
   # The app with the REAL Silica (Qt 5.6, SDK i486 target, software GL)
   # driven through a tour of its pages; screenshots are uploaded. Fails on
@@ -217,6 +228,17 @@ jobs:
         mkdir harbour-sailmaps/comaps-prebuilt
         tar xzf comaps-core/comaps-core-${{ matrix.arch }}.tar.gz -C harbour-sailmaps/comaps-prebuilt
         cat harbour-sailmaps/comaps-prebuilt/VERSION
+
+    # Piper voices inside the app (CONFIG+=voices, which the spec turns on
+    # when sherpa-prebuilt is present). aarch64 only: sherpa-onnx publishes
+    # no armv7hl or i486 build, so those RPMs have no built-in voices.
+    - name: sherpa-onnx for voices
+      if: matrix.arch == 'aarch64'
+      run: |
+        sudo apt-get update -qq
+        sudo apt-get install -y -qq --no-install-recommends cmake ninja-build >/dev/null
+        tools/voices/fetch-sherpa.sh aarch64 harbour-sailmaps/sherpa-prebuilt "$RUNNER_TEMP/voices-work"
+        cat harbour-sailmaps/sherpa-prebuilt/VERSION
 
     # This is the only build against Sailfish's own Qt 5.6 and compiler; the
     # off-device suite uses desktop Qt 5.15, which hides missing includes.
