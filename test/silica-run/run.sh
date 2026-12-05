@@ -24,7 +24,12 @@ trap 'kill $WESTON 2>/dev/null || true' EXIT
 for i in $(seq 50); do [ -S "$WL/wayland-0" ] && break; sleep 0.1; done
 chmod 777 "$WL/wayland-0"   # the SDK runs as uid 100000
 
-docker run --rm --privileged \
+# RPMS_DIR: RPMs saved by an earlier run (<outdir>/rpms, also in CI's
+# artifact), so the target can be set up without network.
+EXTRA=()
+[ -n "$RPMS_DIR" ] && EXTRA=(-v "$(cd "$RPMS_DIR" && pwd)":/home/mersdk/rpms:ro)
+
+docker run --rm --privileged "${EXTRA[@]}" \
     -v "$ROOT":/workspace:ro -v "$WL":/home/mersdk/wl -v "$OUT":/home/mersdk/shots \
     "$IMAGE" /workspace/test/silica-run/inside.sh "$STEPS" 2>&1 | tee "$OUT/silicarun.log"
 exit "${PIPESTATUS[0]}"

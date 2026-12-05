@@ -11,12 +11,20 @@ T=SailfishOS-5.2.0.15-i486
 STEPS="$HOME/b/${1:-test/silica-run/tour.json}"
 
 # The target ships Mesa llvmpipe's EGL/GLES but not its DRI driver, which
-# software rendering needs. Needs network (releases.jolla.com).
+# software rendering needs; gdb gives a backtrace if the app crashes. From
+# ~/rpms if present (no network needed), else from releases.jolla.com, and
+# then the RPMs are saved to ~/shots/rpms for the next offline run.
+TARGET_ROOT=/srv/mer/targets/$T
 if ! sb2 -t $T ls /usr/lib/dri/swrast_dri.so >/dev/null 2>&1; then
-    pkgs=$(sb2 -t $T -m sdk-install -R zypper -n --quiet se -u 'mesa-llvmpipe*' 2>/dev/null \
-           | awk -F'|' '$2 ~ /dri|gallium/ { gsub(/ /, "", $2); print $2 }')
-    echo "installing into the target: $pkgs"
-    [ -n "$pkgs" ] && sb2 -t $T -m sdk-install -R zypper -n in $pkgs >/dev/null
+    if ls ~/rpms/*.rpm >/dev/null 2>&1; then
+        mkdir -p ~/rpmtmp && cp ~/rpms/*.rpm ~/rpmtmp/
+        sb2 -t $T -m sdk-install -R rpm -i --nodeps --replacepkgs ~/rpmtmp/*.rpm
+    else
+        sb2 -t $T -m sdk-install -R zypper -n in --download-only mesa-llvmpipe-dri-swrast-driver gdb >/dev/null || true
+        sb2 -t $T -m sdk-install -R zypper -n in mesa-llvmpipe-dri-swrast-driver gdb >/dev/null
+        mkdir -p ~/shots/rpms
+        find "$TARGET_ROOT/var/cache/zypp/packages" -name '*.rpm' -exec cp {} ~/shots/rpms/ \; 2>/dev/null || true
+    fi
 fi
 
 mkdir -p ~/b && cp -r /workspace/. ~/b/
@@ -32,6 +40,14 @@ sleep 1
 export XDG_RUNTIME_DIR=$HOME/wl WAYLAND_DISPLAY=wayland-0 QT_QPA_PLATFORM=wayland-egl
 export LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=wayland
 rc=0
-timeout 300 sb2 -t $T ./silicarun ~/b/harbour-sailmaps/qml/harbour-sailmaps.qml "$STEPS" ~/shots || rc=$?
+timeout 300 sb2 -t $T ./silicarun ~/b/harbour-sailmaps/qml/harbour-sailmaps.qml "$STEPS" ~/shots \
+    > >(tee /tmp/run.log) 2>&1 || rc=$?
+sleep 1   # let tee finish
 echo "silicarun exit: $rc"
+# A crash (sb2 reports it as exit 1 plus a line naming the signal): run it
+# again under gdb for a backtrace.
+if grep -q -e 'signal [0-9]' -e 'core dumped' /tmp/run.log && sb2 -t $T which gdb >/dev/null 2>&1; then
+    timeout 300 sb2 -t $T gdb -q -batch -ex run -ex 'thread apply all bt 25' \
+        --args ./silicarun ~/b/harbour-sailmaps/qml/harbour-sailmaps.qml "$STEPS" ~/shots 2>&1 | tail -150
+fi
 exit $rc
