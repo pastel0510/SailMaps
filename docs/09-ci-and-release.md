@@ -28,7 +28,8 @@ and the spec passes it to the app, which shows it under About. With
   commits are then 0.2.0, 0.2.1, … (the patch count starts again at the
   commit that changed the line).
 - **Branches and pull requests.** These build as the same X.Y.N, with
-  Release `0.g<commit>` instead of `1`. RPM then sorts them below main's
+  Release `0.<commit count>` instead of `1` (Harbour allows only digits,
+  periods and underscores there). RPM then sorts them below main's
   build of that version, so main's next release replaces such a test build
   on a phone.
 - **A build on your own machine.** It uses the spec as written (0.1.0-1).

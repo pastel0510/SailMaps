@@ -9,8 +9,9 @@
 # first-parent line since the commit that last changed that Version line, so
 # every commit that lands on main gets a version higher than the one before,
 # and raising X or Y in the spec starts again at X.Y.Z. With `main`, release
-# is 1; otherwise (a branch or pull request) it is 0.g<commit>, which sorts
-# below the main build of the same version.
+# is 1; otherwise (a branch or pull request) it is 0.<commits in HEAD>, which
+# sorts below the main build of the same version (Harbour allows only digits,
+# periods and underscores in a release).
 #
 # Needs the whole history (actions/checkout with fetch-depth: 0).
 set -eu
@@ -30,5 +31,5 @@ echo "version=${spec%.*}.$(( ${spec##*.} + n ))"
 if [ "${1:-}" = main ]; then
     echo "release=1"
 else
-    echo "release=0.g$(git rev-parse --short=7 HEAD)"
+    echo "release=0.$(git rev-list --count HEAD)"
 fi
