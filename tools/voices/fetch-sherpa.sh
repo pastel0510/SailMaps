@@ -90,13 +90,17 @@ else
     # fail at once.
     mkdir -p "$WORK/sb2-stubs"
     for cmd in git lsb_release; do printf '#!/bin/sh\nexit 1\n' > "$WORK/sb2-stubs/$cmd"; chmod +x "$WORK/sb2-stubs/$cmd"; done
+    # Under -ffast-math glibc's math.h declares SIMD variants of sin, cos and
+    # co, and GCC vectorises calls into them: on aarch64 that links
+    # libmvec.so.1, which Harbour rejects. Hiding __FAST_MATH__ from the
+    # headers avoids them (as in tools/comaps/build-sfos.sh).
     chmod -R a+rwX "$WORK"   # the SDK runs as mersdk
     W=/home/mersdk/work
     docker run --rm --privileged -v "$WORK":$W "${SDK_IMAGE:-coderus/sailfishos-platform-sdk:5.2.0.15}" bash -c "
 set -e
 T=SailfishOS-${RELEASE:-5.2.0.15}-$ARCH
 export PATH=$W/sb2-stubs:\$PATH
-sb2 -t \$T cmake -S $W/sherpa-src -B $W/build-$ARCH -G 'Unix Makefiles' $(echo $OPTS) -DCMAKE_INSTALL_PREFIX=$W/install-$ARCH
+sb2 -t \$T cmake -S $W/sherpa-src -B $W/build-$ARCH -G 'Unix Makefiles' $(echo $OPTS) -DCMAKE_C_FLAGS='-U__FAST_MATH__' -DCMAKE_CXX_FLAGS='-U__FAST_MATH__' -DCMAKE_INSTALL_PREFIX=$W/install-$ARCH
 sb2 -t \$T cmake --build $W/build-$ARCH -j\$(nproc)
 sb2 -t \$T cmake --install $W/build-$ARCH
 " > "$WORK/build-$ARCH.log" 2>&1 || { tail -40 "$WORK/build-$ARCH.log" >&2; exit 1; }
@@ -105,6 +109,9 @@ rm -rf "$OUT/lib" "$OUT/include"
 mkdir -p "$OUT/lib" "$OUT/include/sherpa-onnx/c-api"
 cp "$INST/lib/libsherpa-onnx-c-api.so" "$INST/lib/libonnxruntime.so" "$OUT/lib/"
 cp "$INST/include/sherpa-onnx/c-api/c-api.h" "$OUT/include/sherpa-onnx/c-api/"
+if [ "$ARCH" = aarch64 ] && readelf -d "$OUT"/lib/*.so | grep -q 'libmvec'; then
+    echo "fetch-sherpa: the libraries link libmvec, which Harbour rejects" >&2; exit 1
+fi
 
 # 2. espeak-ng-data, compiled on this machine (the data is the same on
 #    every little-endian target).
