@@ -144,16 +144,32 @@ QStringList VoiceDownloader::installed() const
     return keys;
 }
 
-bool VoiceDownloader::files(const QString &key, File *model, File *config) const
+QString VoiceDownloader::modelCardPath(const QString &voiceDir, const QString &key)
+{
+    return voiceDir + QLatin1Char('/') + key + QStringLiteral(".model-card.txt");
+}
+
+QString VoiceDownloader::modelCard(const QString &key) const
+{
+    if (key.isEmpty() || key.contains(QLatin1Char('/')))
+        return QString();
+    QFile f(modelCardPath(m_voiceDir, key));
+    return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString();
+}
+
+bool VoiceDownloader::files(const QString &key, File *model, File *config, File *card) const
 {
     const QJsonObject f = m_catalogue.value(key).toObject().value(QStringLiteral("files")).toObject();
     for (auto it = f.constBegin(); it != f.constEnd(); ++it) {
         File *dst = it.key().endsWith(QLatin1String(".onnx")) ? model
-                  : it.key().endsWith(QLatin1String(".onnx.json")) ? config : nullptr;
+                  : it.key().endsWith(QLatin1String(".onnx.json")) ? config
+                  : it.key().endsWith(QLatin1String("/MODEL_CARD")) ? card : nullptr;
         if (!dst)
             continue;
         const QJsonObject o = it.value().toObject();
         dst->path = it.key();
+        dst->name = dst == card ? QFileInfo(modelCardPath(QString(), key)).fileName()
+                                : QFileInfo(it.key()).fileName();
         dst->size = qint64(o.value(QStringLiteral("size_bytes")).toDouble());
         dst->md5 = o.value(QStringLiteral("md5_digest")).toString().toLatin1();
     }
@@ -196,8 +212,8 @@ void VoiceDownloader::download(const QString &key)
 {
     if (!m_current.isEmpty())
         return;   // one voice at a time
-    File model, config;
-    if (!files(key, &model, &config)) {
+    File model, config, card;
+    if (!files(key, &model, &config, &card)) {
         m_error = tr("Unknown voice %1").arg(key);
         emit stateChanged();
         emit failed(key, m_error);
@@ -207,10 +223,14 @@ void VoiceDownloader::download(const QString &key)
     m_current = key;
     m_error.clear();
     m_pending = { model, config };
+    m_total = model.size + config.size;
+    if (!card.path.isEmpty()) {
+        m_pending << card;
+        m_total += card.size;
+    }
     m_fetched.clear();
     m_done = 0;
     m_received = 0;
-    m_total = model.size + config.size;
     emit stateChanged();
     emit progressChanged();
     startFile();
@@ -219,7 +239,7 @@ void VoiceDownloader::download(const QString &key)
 void VoiceDownloader::startFile()
 {
     const File &f = m_pending.first();
-    const QString part = m_voiceDir + QLatin1Char('/') + QFileInfo(f.path).fileName() + QStringLiteral(".download");
+    const QString part = m_voiceDir + QLatin1Char('/') + f.name + QStringLiteral(".download");
     m_out.setFileName(part);
     if (!m_out.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
         finish(tr("Cannot write %1").arg(part));
@@ -274,7 +294,8 @@ void VoiceDownloader::onFileFinished()
         startFile();
         return;
     }
-    // Model first: a model without its config is invisible to Speech.
+    // Model first: a model without its config is invisible to Speech. The
+    // model card comes last.
     for (const QString &part : m_fetched) {
         const QString dest = part.left(part.size() - 9);   // drop ".download"
         QFile::remove(dest);
@@ -343,6 +364,7 @@ bool VoiceDownloader::remove(const QString &key)
         return false;
     const QString model = m_voiceDir + QLatin1Char('/') + key + QStringLiteral(".onnx");
     QFile::remove(PiperVoice::tokensPath(model));
+    QFile::remove(modelCardPath(m_voiceDir, key));
     QFile::remove(model + QStringLiteral(".json"));   // config first: the voice disappears at once
     const bool ok = QFile::remove(model);
     emit voicesChanged();

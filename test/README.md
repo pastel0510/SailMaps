@@ -16,7 +16,8 @@ and Python 3. No Sailfish SDK. The exit code is the number of failed groups.
 | Provider conformance | Photon, Nominatim, OSM Scout, Valhalla and OSRM answers from `mock_server.py` come out in the `Providers.md` shape; errors and timeouts |
 | MapView render | tile maths and a real render to PNG, checked pixel by pixel (`check_render.py`) |
 | Backend end to end | through the real C++ network factory (`qmlrun/`): search, routing, a whole navigation session with a wrong turn and reroute, arrival, User-Agent, offline cache |
-| Piper voices | a voice converted for sherpa-onnx as sherpa's script would; voice downloads from Piper's catalogue (local HTTP server); with `SHERPA_DIR`, the built-in engine speaking through `Speech` (`voices/`) |
+| Piper voices | a voice converted for sherpa-onnx as sherpa's script would; voice downloads (with model cards) from Piper's catalogue (local HTTP server); with `SHERPA_DIR`, the built-in engine speaking through `Speech` (`voices/`) |
+| Licences | the Licences page's model: components per build, GPL notice, HTML licences as text, nothing read outside the app's directory; the repository's `LICENSE` files and `tools/voices/components.txt` (`licences/`) |
 | Map downloader | CoMaps map catalogue, URL scheme, queue, mirror fallback, checksum, cancel, delete, against a local HTTP server (`mapdownloader/`) |
 | CoMaps engine | the real CoMaps core on CoMaps' test map: routes, via points, cancel, search (`comaps/`); needs `COMAPS_DIR`, see below |
 | Page instantiation | all 25 pages and components create without errors (`pageload/`) |

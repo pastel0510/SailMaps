@@ -8,6 +8,12 @@ Page {
     SilicaFlickable {
         anchors.fill: parent
         contentHeight: column.height + Theme.paddingLarge
+        PullDownMenu {
+            MenuItem {
+                text: qsTr("Licences")
+                onClicked: pageStack.push(Qt.resolvedUrl("LicencesPage.qml"))
+            }
+        }
         Column {
             id: column
             width: parent.width
@@ -36,11 +42,11 @@ Page {
                              + "routing through OSM Scout Server.")
                       + (typeof builtInVoices !== "undefined" && builtInVoices
                          ? "<br><br>" + qsTr("Voices run on sherpa-onnx (Apache License 2.0) and ONNX Runtime (MIT), "
-                                             + "with espeak-ng (GNU GPL 3.0) for pronunciation; voices from the Piper "
-                                             + "project, each under its own licence. Licence texts are in %1.")
-                                         .arg("/usr/share/harbour-sailmaps/licenses")
+                                             + "with espeak-ng (GNU GPL 3.0 or later) for pronunciation; voices from "
+                                             + "the Piper project, each under its own licence.")
                          : "")
-                      + "<br><br>MIT licence · <a href=\"https://github.com/pastel0510/SailMaps\">github.com/pastel0510/SailMaps</a>"
+                      + "<br><br>" + qsTr("Free software under the MIT licence. Pull down for the licences of everything included.")
+                      + "<br><a href=\"https://github.com/pastel0510/SailMaps\">github.com/pastel0510/SailMaps</a>"
             }
         }
     }

@@ -66,8 +66,16 @@ for dir in sound-strings countries-strings; do
     done
   done
 done
-cp "$D/copyright.html" "$OUT/data/" 2>/dev/null || true
-cp "$SRC/LICENSE" "$OUT/data/COMAPS-LICENSE" 2>/dev/null || true
+# Apache-2.0 asks for the licence and the NOTICE file to go with the
+# binaries; copyright.html carries the notices and licences of the
+# third-party code linked in (ICU, FreeType, protobuf, expat, ...). It does
+# not name HarfBuzz (whose licence asks for its notice) or minizip, so their
+# texts go too. stb_image is public domain.
+cp "$D/copyright.html" "$OUT/data/"
+cp "$SRC/LICENSE" "$OUT/data/COMAPS-LICENSE"
+cp "$SRC/NOTICE" "$OUT/data/COMAPS-NOTICE"
+cp "$SRC/3party/harfbuzz/harfbuzz/COPYING" "$OUT/data/HARFBUZZ-COPYING"
+sed -n '1,/\*\//p' "$SRC/3party/minizip/src/zip.h" > "$OUT/data/MINIZIP-LICENSE"
 
 cp "$HERE/COMAPS_COMMIT" "$OUT/VERSION"
 du -sh "$OUT/lib" "$OUT/include" "$OUT/data"

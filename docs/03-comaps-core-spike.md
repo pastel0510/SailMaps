@@ -429,4 +429,4 @@ The scripts were edited as problems were found, so not every one was re-run end 
 - `01` was run in pieces. The ICU/FreeType fetch and patch-apply steps were added after the fact, from the commands actually used.
 - `04` and `05` were last run in their final form for armv7hl only. The aarch64 build ran before the `_FILE_OFFSET_BITS` line was added.
 
-The spike workspace was `/tmp/claude-0/s/382427635222/scratchpad/comaps-spike/` (`src/`, `build-host/`, `build-sfos-aarch64/`, `maps/`, logs); it is temporary.
+The spike's workspace (`src/`, `build-host/`, `build-sfos-aarch64/`, `maps/`, logs) was temporary and is not kept.

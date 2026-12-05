@@ -17,6 +17,7 @@
 #include "appinfo.h"
 #include "dbusservice.h"
 #include "networkfactory.h"
+#include "licences.h"
 #include "speech.h"
 #include "voices/voicedownloader.h"
 
@@ -69,6 +70,8 @@ int main(int argc, char *argv[])
     ctx->setContextProperty(QStringLiteral("AppService"), service);
     ctx->setContextProperty(QStringLiteral("Speech"), speech);
     ctx->setContextProperty(QStringLiteral("voiceDownloader"), voices);
+    ctx->setContextProperty(QStringLiteral("Licences"),
+                            new Licences(SailfishApp::pathTo(QString()).toLocalFile(), app.data()));
 #ifdef SAILMAPS_VOICES
     ctx->setContextProperty(QStringLiteral("builtInVoices"), true);   // About credits
 #else

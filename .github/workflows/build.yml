@@ -328,10 +328,16 @@ jobs:
         pattern: rpms-*
         merge-multiple: true
 
+    # The voices build ships espeak-ng (GPL-3.0-or-later) and Eigen (MPL-2.0)
+    # in binary form: their complete source, with that of every component
+    # built with them, goes with each release (tools/voices/source-bundle.sh).
+    - name: Source of the bundled voice components
+      run: tools/voices/source-bundle.sh RPMS "$RUNNER_TEMP/voices-sources"
+
     - name: Checksums
       run: |
         cd RPMS
-        sha256sum -- *.rpm > SHA256SUMS
+        sha256sum -- *.rpm *.tar > SHA256SUMS
         cat SHA256SUMS
 
     # Attestations need a public repository, or GitHub Enterprise Cloud for a
@@ -358,9 +364,9 @@ jobs:
           # A re-run replaces the release's files.
           gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name' |
             while read -r asset; do gh release delete-asset "$GITHUB_REF_NAME" "$asset" -y; done
-          gh release upload "$GITHUB_REF_NAME" RPMS/*.rpm RPMS/SHA256SUMS
+          gh release upload "$GITHUB_REF_NAME" RPMS/*.rpm RPMS/*.tar RPMS/SHA256SUMS
           gh release edit "$GITHUB_REF_NAME" --notes-file notes.md
         else
-          gh release create "$GITHUB_REF_NAME" RPMS/*.rpm RPMS/SHA256SUMS \
+          gh release create "$GITHUB_REF_NAME" RPMS/*.rpm RPMS/*.tar RPMS/SHA256SUMS \
             --title "SailMaps $GITHUB_REF_NAME" --notes-file notes.md --verify-tag $prerelease
         fi

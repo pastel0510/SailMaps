@@ -11,6 +11,8 @@ isEmpty(COMAPS_DIR): COMAPS_DIR = $$PWD/comaps-prebuilt
 !exists($$COMAPS_DIR/lib/librouting.a): error("CONFIG+=comaps: no CoMaps libraries in $$COMAPS_DIR (see tools/comaps/)")
 
 DEFINES += SAILMAPS_COMAPS
+# The CoMaps commit the core was built from, for the Licences page.
+DEFINES += SAILMAPS_COMAPS_COMMIT=\\\"$$first($$list($$cat($$COMAPS_DIR/VERSION)))\\\"
 INCLUDEPATH += $$PWD/src/comaps
 SOURCES += $$PWD/src/comaps/comapsengine.cpp $$PWD/src/comaps/mapdownloader.cpp
 HEADERS += $$PWD/src/comaps/comapsengine.h $$PWD/src/comaps/comapscore.h $$PWD/src/comaps/mapdownloader.h

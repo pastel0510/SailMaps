@@ -27,6 +27,7 @@
 #include <QtGlobal>
 #include <cstdio>
 
+#include "licences.h"
 #include "networkfactory.h"
 #include "speech.h"
 #include "voices/voicedownloader.h"
@@ -273,13 +274,32 @@ int main(int argc, char *argv[])
         cat.close();
         QFile(voiceTmp.path() + QStringLiteral("/voices/en_GB-vctk-medium.onnx")).open(QIODevice::WriteOnly);
         QFile(voiceTmp.path() + QStringLiteral("/voices/en_GB-vctk-medium.onnx.json")).open(QIODevice::WriteOnly);
+        QFile card(VoiceDownloader::modelCardPath(voiceTmp.path() + QStringLiteral("/voices"), QStringLiteral("en_GB-vctk-medium")));
+        card.open(QIODevice::WriteOnly);
+        card.write("# Model card for vctk (medium)\n\n* License: CC BY 4.0\n");
     }
+    // The Licences page as in the voices build: the app's licence plus one
+    // GPL component, so the source-availability text is shown too.
+    QTemporaryDir shareTmp;
+    {
+        QDir().mkpath(shareTmp.path() + QStringLiteral("/licenses"));
+        QFile::copy(QStringLiteral(APP_DIR "/LICENSE"), shareTmp.path() + QStringLiteral("/LICENSE"));
+        QFile tsv(shareTmp.path() + QStringLiteral("/licenses/components.tsv"));
+        tsv.open(QIODevice::WriteOnly);
+        tsv.write("espeak-ng\tGPL-3.0-or-later\tphonemes\thttps://github.com/espeak-ng/espeak-ng abc\n");
+        tsv.close();
+        QFile copying(shareTmp.path() + QStringLiteral("/licenses/espeak-ng-COPYING.txt"));
+        copying.open(QIODevice::WriteOnly);
+        copying.write("GNU GENERAL PUBLIC LICENSE\n");
+    }
+    Licences licences(shareTmp.path());
     VoiceDownloader voices(voiceTmp.path() + QStringLiteral("/voices"), voiceTmp.path() + QStringLiteral("/cache"), "test");
     voices.setLanguage(QStringLiteral("en_US"));
     engine.rootContext()->setContextProperty(QStringLiteral("pageStack"), &pageStack);
     engine.rootContext()->setContextProperty(QStringLiteral("AppService"), &service);
     engine.rootContext()->setContextProperty(QStringLiteral("Speech"), &speech);
     engine.rootContext()->setContextProperty(QStringLiteral("voiceDownloader"), &voices);
+    engine.rootContext()->setContextProperty(QStringLiteral("Licences"), &licences);
     engine.rootContext()->setContextProperty(QStringLiteral("appVersion"), QStringLiteral("test"));
     engine.rootContext()->setContextProperty(QStringLiteral("chumBuild"), false);
     engine.rootContext()->setContextProperty(QStringLiteral("vectorMapsAvailable"), false);

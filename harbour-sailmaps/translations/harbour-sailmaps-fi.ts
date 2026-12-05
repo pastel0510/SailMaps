@@ -4,39 +4,49 @@
 <context>
     <name>AboutPage</name>
     <message>
-        <location filename="../qml/pages/AboutPage.qml" line="15" />
+        <location filename="../qml/pages/AboutPage.qml" line="13" />
+        <source>Licences</source>
+        <translation>Lisenssit</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AboutPage.qml" line="21" />
         <source>About SailMaps</source>
         <translation>Tietoja SailMapsista</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AboutPage.qml" line="23" />
+        <location filename="../qml/pages/AboutPage.qml" line="29" />
         <source>Version %1</source>
         <translation>Versio %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AboutPage.qml" line="25" />
+        <location filename="../qml/pages/AboutPage.qml" line="31" />
         <source>A native Sailfish OS map and navigation app in the spirit of CoMaps. Offline search and routing use the CoMaps core (Apache License 2.0), © CoMaps contributors and Organic Maps contributors; its maps come from the CoMaps project's servers.</source>
         <translation>Sailfish OS:n oma kartta- ja navigointisovellus CoMapsin hengessä. Haku ja reititys ilman verkkoa käyttävät CoMapsin ydintä (Apache License 2.0), © CoMapsin ja Organic Mapsin tekijät; sen kartat tulevat CoMaps-projektin palvelimilta.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AboutPage.qml" line="29" />
+        <location filename="../qml/pages/AboutPage.qml" line="35" />
         <source>A native Sailfish OS map and navigation app in the spirit of CoMaps. It is an independent implementation, not a port, and shares no code with CoMaps.</source>
         <translation>Sailfish OS:n oma kartta- ja navigointisovellus CoMapsin hengessä. Se on itsenäinen toteutus, ei käännös, eikä se jaa koodia CoMapsin kanssa.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AboutPage.qml" line="32" />
+        <location filename="../qml/pages/AboutPage.qml" line="38" />
         <source>Map data © OpenStreetMap contributors, available under the Open Database Licence.</source>
         <translation>Karttatiedot © OpenStreetMapin tekijät, saatavilla Open Database Licence -lisenssillä.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AboutPage.qml" line="34" />
+        <location filename="../qml/pages/AboutPage.qml" line="40" />
         <source>Search by Photon (komoot) or Nominatim; routes by Valhalla or OSRM, on servers run by FOSSGIS and the OSM community, free and without guarantees. Offline maps, search and routing through OSM Scout Server.</source>
         <translation>Haku: Photon (komoot) tai Nominatim; reitit: Valhalla tai OSRM, FOSSGISin ja OSM-yhteisön palvelimilla, maksutta ja ilman takuita. Kartat, haku ja reititys ilman verkkoa OSM Scout Serverin kautta.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AboutPage.qml" line="38" />
-        <source>Voices run on sherpa-onnx (Apache License 2.0) and ONNX Runtime (MIT), with espeak-ng (GNU GPL 3.0) for pronunciation; voices from the Piper project, each under its own licence. Licence texts are in %1.</source>
-        <translation>Äänet toimivat sherpa-onnxilla (Apache License 2.0) ja ONNX Runtimella (MIT), ääntämisessä apuna espeak-ng (GNU GPL 3.0); äänet ovat Piper-projektilta, kukin omalla lisenssillään. Lisenssitekstit ovat hakemistossa %1.</translation>
+        <location filename="../qml/pages/AboutPage.qml" line="44" />
+        <source>Voices run on sherpa-onnx (Apache License 2.0) and ONNX Runtime (MIT), with espeak-ng (GNU GPL 3.0 or later) for pronunciation; voices from the Piper project, each under its own licence.</source>
+        <translation>Äänet toimivat sherpa-onnx:n (Apache License 2.0) ja ONNX Runtimen (MIT) varassa, ääntämys espeak-ng:llä (GNU GPL 3.0 tai uudempi); äänet ovat Piper-projektista, kukin omalla lisenssillään.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AboutPage.qml" line="48" />
+        <source>Free software under the MIT licence. Pull down for the licences of everything included.</source>
+        <translation>Vapaa ohjelmisto MIT-lisenssillä. Vedä alas nähdäksesi kaikkien mukana tulevien osien lisenssit.</translation>
     </message>
 </context>
 <context>
@@ -331,6 +341,75 @@
         <location filename="../qml/api/Instructions.js" line="52" />
         <source>Continue</source>
         <translation>Jatka</translation>
+    </message>
+</context>
+<context>
+    <name>LicenceTextPage</name>
+    <message>
+        <location filename="../qml/pages/LicenceTextPage.qml" line="32" />
+        <source>The licence text is missing from this installation.</source>
+        <translation>Lisenssiteksti puuttuu tästä asennuksesta.</translation>
+    </message>
+</context>
+<context>
+    <name>Licences</name>
+    <message>
+        <location filename="../src/licences.cpp" line="13" />
+        <source>this app</source>
+        <translation>tämä sovellus</translation>
+    </message>
+    <message>
+        <location filename="../src/licences.cpp" line="17" />
+        <source>offline search and routing</source>
+        <translation>haku ja reititys ilman verkkoa</translation>
+    </message>
+    <message>
+        <location filename="../src/licences.cpp" line="20" />
+        <source>Libraries in the CoMaps core</source>
+        <translation>CoMaps-ytimen kirjastot</translation>
+    </message>
+    <message>
+        <location filename="../src/licences.cpp" line="20" />
+        <source>various (ICU, HarfBuzz, FreeType, protobuf, …)</source>
+        <translation>useita (ICU, HarfBuzz, FreeType, protobuf, …)</translation>
+    </message>
+    <message>
+        <location filename="../src/licences.cpp" line="21" />
+        <source>compiled into the app with CoMaps</source>
+        <translation>käännetty sovellukseen CoMapsin mukana</translation>
+    </message>
+</context>
+<context>
+    <name>LicencesPage</name>
+    <message>
+        <location filename="../qml/pages/LicencesPage.qml" line="24" />
+        <source>Licences</source>
+        <translation>Lisenssit</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/LicencesPage.qml" line="35" />
+        <source>SailMaps is free software under the MIT licence. It includes the components below, each under its own licence. They come with no warranty, to the extent permitted by law.</source>
+        <translation>SailMaps on vapaa ohjelmisto MIT-lisenssillä. Se sisältää alla luetellut osat, kukin omalla lisenssillään. Niillä ei ole takuuta lain sallimissa rajoissa.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/LicencesPage.qml" line="38" />
+        <source>Some are under the GNU GPL: you may share and change them under its terms. Their complete source is published with every release at %1.</source>
+        <translation>Osa on GNU GPL -lisenssin alaisia: saat jakaa ja muuttaa niitä sen ehtojen mukaisesti. Niiden täydellinen lähdekoodi julkaistaan jokaisen julkaisun yhteydessä osoitteessa %1.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/LicencesPage.qml" line="65" />
+        <source>Source: %1</source>
+        <translation>Lähdekoodi: %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/LicencesPage.qml" line="87" />
+        <source>Data</source>
+        <translation>Aineisto</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/LicencesPage.qml" line="97" />
+        <source>Map data and offline maps © OpenStreetMap contributors, under the Open Database Licence (%1). Map tiles are credited on the map. Piper voices are downloaded from the Piper project and each has its own licence, shown on the Voices page.</source>
+        <translation>Kartta-aineisto ja offline-kartat © OpenStreetMapin tekijät, Open Database Licence -lisenssillä (%1). Karttatiilien lähde näkyy kartalla. Piper-äänet ladataan Piper-projektista, ja kullakin on oma lisenssinsä, joka näkyy Äänet-sivulla.</translation>
     </message>
 </context>
 <context>
@@ -894,33 +973,33 @@
 <context>
     <name>VoiceDownloader</name>
     <message>
-        <location filename="../src/voices/voicedownloader.cpp" line="180" />
+        <location filename="../src/voices/voicedownloader.cpp" line="196" />
         <source>Cannot load the voice list: %1</source>
         <translation>Äänilistaa ei voi ladata: %1</translation>
     </message>
     <message>
-        <location filename="../src/voices/voicedownloader.cpp" line="182" />
+        <location filename="../src/voices/voicedownloader.cpp" line="198" />
         <source>The voice list is damaged</source>
         <translation>Äänilista on vioittunut</translation>
     </message>
     <message>
-        <location filename="../src/voices/voicedownloader.cpp" line="201" />
+        <location filename="../src/voices/voicedownloader.cpp" line="217" />
         <source>Unknown voice %1</source>
         <translation>Tuntematon ääni %1</translation>
     </message>
     <message>
-        <location filename="../src/voices/voicedownloader.cpp" line="225" />
-        <location filename="../src/voices/voicedownloader.cpp" line="282" />
+        <location filename="../src/voices/voicedownloader.cpp" line="245" />
+        <location filename="../src/voices/voicedownloader.cpp" line="303" />
         <source>Cannot write %1</source>
         <translation>Ei voi kirjoittaa: %1</translation>
     </message>
     <message>
-        <location filename="../src/voices/voicedownloader.cpp" line="261" />
+        <location filename="../src/voices/voicedownloader.cpp" line="281" />
         <source>The voice server does not have this voice</source>
         <translation>Äänipalvelimella ei ole tätä ääntä</translation>
     </message>
     <message>
-        <location filename="../src/voices/voicedownloader.cpp" line="269" />
+        <location filename="../src/voices/voicedownloader.cpp" line="289" />
         <source>The downloaded voice is damaged</source>
         <translation>Ladattu ääni on vioittunut</translation>
     </message>
@@ -997,26 +1076,31 @@
     </message>
     <message>
         <location filename="../qml/pages/VoicesPage.qml" line="118" />
+        <source>Licence and credits</source>
+        <translation>Lisenssi ja tekijät</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/VoicesPage.qml" line="123" />
         <source>Delete</source>
         <translation>Poista</translation>
     </message>
     <message>
-        <location filename="../qml/pages/VoicesPage.qml" line="119" />
+        <location filename="../qml/pages/VoicesPage.qml" line="124" />
         <source>Deleting</source>
         <translation>Poistetaan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/VoicesPage.qml" line="127" />
+        <location filename="../qml/pages/VoicesPage.qml" line="132" />
         <source>No voices for this language</source>
         <translation>Tälle kielelle ei ole ääniä</translation>
     </message>
     <message>
-        <location filename="../qml/pages/VoicesPage.qml" line="127" />
+        <location filename="../qml/pages/VoicesPage.qml" line="132" />
         <source>The voice list is not loaded</source>
         <translation>Äänilistaa ei ole ladattu</translation>
     </message>
     <message>
-        <location filename="../qml/pages/VoicesPage.qml" line="128" />
+        <location filename="../qml/pages/VoicesPage.qml" line="133" />
         <source>Pull down to try again</source>
         <translation>Vedä alas yrittääksesi uudelleen</translation>
     </message>

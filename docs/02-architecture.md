@@ -31,8 +31,9 @@ is unverified. A port is a research project, not a first release. So:
 - **Voice (built, see `06-voices.md`):** Piper voices run inside the app
   through sherpa-onnx (`CONFIG+=voices`, Harbour and Chum, aarch64), with
   in-app voice downloads. Chum build: also an installed `piper`, else
-  espeak-ng. Builds without either show prompts on screen. Open: the
-  GPL-3.0 espeak-ng inside sherpa-onnx (`06-voices.md`, Licences).
+  espeak-ng. Builds without either show prompts on screen. The GPL-3.0
+  espeak-ng inside sherpa-onnx is complied with by publishing its source
+  with each release (`07-licences.md`).
 
 ## Layers
 

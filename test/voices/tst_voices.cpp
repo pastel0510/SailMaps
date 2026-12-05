@@ -78,6 +78,7 @@ private Q_SLOTS:
 
         // Piper's catalogue layout: <family>/<code>/<name>/<quality>/<key>.onnx
         QStringList entries;
+        const QByteArray card = "# Model card for fake\n\n* License: CC0\n";
         auto voice = [&](const QString &family, const QString &code, const QString &name, const QString &quality,
                          bool serve, const QByteArray &served) {
             const QString key = code + QLatin1Char('-') + name + QLatin1Char('-') + quality;
@@ -85,14 +86,15 @@ private Q_SLOTS:
             if (serve) {
                 writeFile(m_www + QLatin1Char('/') + base + QStringLiteral(".onnx"), served);
                 writeFile(m_www + QLatin1Char('/') + base + QStringLiteral(".onnx.json"), config);
+                writeFile(m_www + QLatin1Char('/') + QFileInfo(base).path() + QStringLiteral("/MODEL_CARD"), card);
             }
             entries << QStringLiteral("\"%1\":{\"key\":\"%1\",\"name\":\"%2\",\"quality\":\"%3\",\"num_speakers\":1,"
                                       "\"language\":{\"code\":\"%4\",\"family\":\"%5\",\"region\":\"%6\",\"country_english\":\"C%6\"},"
-                                      "\"files\":{%7,%8,\"%9/MODEL_CARD\":{\"size_bytes\":1,\"md5_digest\":\"x\"}}}")
+                                      "\"files\":{%7,%8,%9}}")
                            .arg(key, name, quality, code, family, code.section(QLatin1Char('_'), 1))
                            .arg(fileEntry(base + QStringLiteral(".onnx"), model),
                                 fileEntry(base + QStringLiteral(".onnx.json"), config),
-                                QFileInfo(base).path());
+                                fileEntry(QFileInfo(base).path() + QStringLiteral("/MODEL_CARD"), card));
         };
         QByteArray damaged = model;
         damaged[10] = char(damaged[10] ^ 0x55);
@@ -246,12 +248,18 @@ private Q_SLOTS:
         QVERIFY(PiperVoice::isPrepared(onnx));   // ready for the built-in engine
         QCOMPARE(d->installed(), QStringList() << QStringLiteral("fi_FI-fake-low"));
         QCOMPARE(QDir(dir).entryList({ QStringLiteral("*.download") }, QDir::Files).size(), 0);
+        // Its model card (licence and credits) comes with it.
+        QVERIFY(d->modelCard(QStringLiteral("fi_FI-fake-low")).contains(QStringLiteral("License: CC0")));
+        QVERIFY(d->modelCard(QStringLiteral("../fi_FI-fake-low")).isEmpty());
+        QVERIFY(d->modelCard(QStringLiteral("fi_FI-fake-medium")).isEmpty());
         // Speech finds it (as Piper's input, whichever engine runs it).
         QCOMPARE(Speech::piperModelFor(QStringLiteral("fi_FI"), { dir }), onnx);
 
         QVERIFY(d->remove(QStringLiteral("fi_FI-fake-low")));
         QVERIFY(d->installed().isEmpty());
         QVERIFY(!QFileInfo::exists(PiperVoice::tokensPath(onnx)));
+        QVERIFY(d->modelCard(QStringLiteral("fi_FI-fake-low")).isEmpty());
+        QCOMPARE(QDir(dir).entryList(QDir::Files).size(), 0);
         QVERIFY(!d->remove(QStringLiteral("../escape")));
     }
 

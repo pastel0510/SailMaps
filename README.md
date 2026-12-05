@@ -49,8 +49,8 @@ For offline maps, build CoMaps' core first and put it in
 `harbour-sailmaps/comaps-prebuilt` (`tools/comaps/`, see
 [docs/05-comaps-offline.md](docs/05-comaps-offline.md)); the spec then links
 it in. Likewise for voices: `tools/voices/fetch-sherpa.sh aarch64
-harbour-sailmaps/sherpa-prebuilt` (see [docs/06-voices.md](docs/06-voices.md),
-which also has a licence question to settle). CI
+harbour-sailmaps/sherpa-prebuilt` (see [docs/06-voices.md](docs/06-voices.md)).
+CI
 (`.github/workflows/build.yml`) builds aarch64, armv7hl and i486 RPMs, runs
 the tests and Jolla's Harbour validator, runs the app with the real Silica
 in the SDK and screenshots it (`test/silica-run/`), and publishes a release on tags.
@@ -59,6 +59,15 @@ Piper voices: download them in Settings → Voices. They are stored in
 `~/.local/share/org.sailmaps/SailMaps/voices/`; a voice's `.onnx` and
 `.onnx.json` copied there by hand work too (in the Chum build, with an
 installed `piper`).
+
+## Licence
+
+SailMaps is free software under the [MIT licence](LICENSE). Builds with the
+CoMaps core or the built-in voices also contain those projects' code under
+their own licences (Apache-2.0, MIT, BSD, MPL-2.0, and GPL-3.0-or-later
+for espeak-ng). Their licence texts are installed with the app and shown
+under About → Licences. Each release publishes the complete source of the
+bundled voice components. See [docs/07-licences.md](docs/07-licences.md).
 
 ## Status
 

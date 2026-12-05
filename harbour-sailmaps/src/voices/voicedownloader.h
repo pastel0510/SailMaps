@@ -8,7 +8,8 @@
  *   <server>/voices.json
  *   <server>/<path in voices.json>     e.g. fi/fi_FI/harri/medium/fi_FI-harri-medium.onnx
  *
- * A voice is the .onnx and its .onnx.json. Each is written as
+ * A voice is the .onnx and its .onnx.json, plus its MODEL_CARD (licence
+ * and credits), kept as <key>.model-card.txt. Each is written as
  * <name>.download, checked against the catalogue and only then renamed, the
  * model before its config, so Speech never sees half a voice (it ignores a
  * model without a config). The voice is then made ready for the built-in
@@ -72,6 +73,10 @@ public:
     Q_INVOKABLE void cancel();
     // Deletes an installed voice. Returns false if it could not.
     Q_INVOKABLE bool remove(const QString &key);
+    // The voice's model card (its licence, dataset and authors), downloaded
+    // with it; empty if it had none.
+    Q_INVOKABLE QString modelCard(const QString &key) const;
+    static QString modelCardPath(const QString &voiceDir, const QString &key);
 
     static QString defaultServer();
 
@@ -86,8 +91,9 @@ signals:
     void failed(const QString &key, const QString &message);
 
 private:
-    struct File { QString path; qint64 size = 0; QByteArray md5; };
-    bool files(const QString &key, File *model, File *config) const;
+    // path: in the catalogue; name: the installed file's name.
+    struct File { QString path, name; qint64 size = 0; QByteArray md5; };
+    bool files(const QString &key, File *model, File *config, File *card = nullptr) const;
     bool loadCatalogue(const QByteArray &json);
     void startFile();
     void onFileFinished();

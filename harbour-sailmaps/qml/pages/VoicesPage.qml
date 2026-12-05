@@ -115,6 +115,11 @@ Page {
                 id: menuComponent
                 ContextMenu {
                     MenuItem {
+                        text: qsTr("Licence and credits")
+                        onClicked: pageStack.push(Qt.resolvedUrl("LicenceTextPage.qml"),
+                                                  { title: item.voice.name, body: dl.modelCard(item.voice.key) })
+                    }
+                    MenuItem {
                         text: qsTr("Delete")
                         onClicked: item.remorseAction(qsTr("Deleting"), function () { dl.remove(item.voice.key) })
                     }

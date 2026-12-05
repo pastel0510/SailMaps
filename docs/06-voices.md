@@ -22,8 +22,11 @@ the Harbour and Chum builds.
   - The voice that is speaking is marked "in use".
 - **Voice prompts** in Settings stays off until a voice is installed. Until
   then it says "Download a voice to hear prompts".
-- **About** credits sherpa-onnx, ONNX Runtime, espeak-ng and Piper, and
-  points at the licence texts installed with the app.
+- **About** credits sherpa-onnx, ONNX Runtime, espeak-ng and Piper. Its
+  pull-down menu opens **Licences**, with every component and its licence
+  text.
+- Each voice's model card (its licence and credits) is downloaded with it
+  and shown from the voice's context menu ("Licence and credits").
 
 ## How it fits together
 
@@ -139,27 +142,25 @@ cd harbour-sailmaps && mb2 -t SailfishOS-5.2.0.15-aarch64 build
   - The test job also speaks with a real Piper voice (`fi_FI-harri-low`)
     after the app's own conversion.
 
-## Licences: a decision for the maintainer
+## Licences
 
-sherpa-onnx is Apache-2.0 and ONNX Runtime is MIT. But sherpa-onnx 1.13
-links **espeak-ng, which is GPL-3.0**, into `libsherpa-onnx-c-api.so`.
+sherpa-onnx is Apache-2.0 and ONNX Runtime is MIT, but sherpa-onnx 1.13
+links **espeak-ng (GPL-3.0-or-later)** and Eigen (MPL-2.0) into
+`libsherpa-onnx-c-api.so`. An RPM built with `CONFIG+=voices` therefore
+contains GPL-3.0 code. SailMaps' own code stays MIT, which is compatible.
+The project meets the GPL's terms as follows; [07-licences.md](07-licences.md)
+has the details.
 
-- **What is affected.** An RPM made with `CONFIG+=voices` therefore contains
-  GPL-3.0 code. SailMaps' own code stays MIT, which is compatible. But the
-  RPM as distributed has to meet GPL-3.0's terms: licence text included
-  (done, in `/usr/share/harbour-sailmaps/licenses`) and the corresponding
-  source available. That source is the pinned espeak-ng commit and
-  sherpa-onnx version, both public.
-- **What is not.** Builds without voices are unaffected.
-- **Voices.** Piper voices carry their own licences (most are CC-BY or
-  public domain; some are non-commercial). The app downloads them on the
-  user's request and does not ship any.
+- Every component's licence files are installed with the app and shown on
+  the Licences page.
+- `tools/voices/components.txt` pins every component's source.
+  `tools/voices/source-bundle.sh` archives that source, and each release
+  publishes the archive next to the RPMs.
+- Builds without voices contain no GPL code.
 
-**Decide before a store release** whether that is acceptable. If not, there
-are two ways out:
-
-- leave voices out of the store build;
-- phonemise in a separate process, as the Chum build does.
+Piper voices carry their own licences (most are CC-BY or public domain; some
+are non-commercial). The app downloads them on the user's request, with
+their model cards, and ships none.
 
 ## Tests
 

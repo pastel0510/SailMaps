@@ -37,6 +37,7 @@ voices {
 SOURCES += \
     src/harbour-sailmaps.cpp \
     src/dbusservice.cpp \
+    src/licences.cpp \
     src/networkfactory.cpp \
     src/speech.cpp \
     src/voices/pipervoice.cpp \
@@ -45,6 +46,7 @@ SOURCES += \
 HEADERS += \
     src/appinfo.h \
     src/dbusservice.h \
+    src/licences.h \
     src/networkfactory.h \
     src/speech.h \
     src/voices/pipervoice.h \
@@ -60,6 +62,12 @@ DISTFILES += \
     comaps.pri \
     voices.pri \
     qml/api/Providers.md
+
+# SailMaps' own licence; the Licences page shows it with those of what the
+# build links in (comaps.pri, voices.pri).
+licence.files = LICENSE
+licence.path = /usr/share/$${TARGET}
+INSTALLS += licence
 
 SAILFISHAPP_ICONS = 86x86 108x108 128x128 172x172 256x256
 

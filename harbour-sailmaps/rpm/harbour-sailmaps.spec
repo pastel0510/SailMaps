@@ -3,7 +3,20 @@ Summary:    Maps, search and turn-by-turn navigation with OpenStreetMap
 Version:    0.1.0
 Release:    1
 Group:      Applications/Location
-License:    MIT
+# SailMaps itself is MIT. The CoMaps core and the built-in voices are linked
+# in only when their prebuilt parts are next to the sources (see %%build), and
+# bring their own licences (Licences page; tools/voices/components.txt).
+%define sailmaps_comaps %(test -e comaps-prebuilt/lib/librouting.a && echo 1 || echo 0)
+%define sailmaps_voices %(test -e sherpa-prebuilt/lib/libsherpa-onnx-c-api.so && echo 1 || echo 0)
+%if %{sailmaps_comaps}
+%define cfg_comaps CONFIG+=comaps
+%define lic_comaps AND Apache-2.0 AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND FTL AND ICU AND Zlib
+%endif
+%if %{sailmaps_voices}
+%define cfg_voices CONFIG+=voices
+%define lic_voices AND Apache-2.0 AND BSD-3-Clause AND MPL-2.0 AND GPL-3.0-or-later
+%endif
+License:    MIT %{?lic_comaps} %{?lic_voices}
 URL:        https://github.com/pastel0510/SailMaps
 Source0:    %{name}-%{version}.tar.bz2
 
@@ -69,8 +82,7 @@ Url:
 # next to the sources (tools/comaps/build-sfos.sh; CI unpacks it there).
 # Likewise Piper voices, when sherpa-onnx is (tools/voices/fetch-sherpa.sh).
 %qmake5 %{?sailmaps_chum:CONFIG+=chum} \
-    $(test -e comaps-prebuilt/lib/librouting.a && echo CONFIG+=comaps) \
-    $(test -e sherpa-prebuilt/lib/libsherpa-onnx-c-api.so && echo CONFIG+=voices)
+    %{?cfg_comaps} %{?cfg_voices}
 %make_build
 
 %install

@@ -134,6 +134,13 @@ voices() {
     "$HERE/voices/.build/tst_voices" >/dev/null 2>&1
 }
 
+# The Licences page's model and the licence files the builds carry.
+licences() {
+    build "$HERE/licences" licences.pro && "$HERE/licences/.build/tst_licences" 2>&1 \
+      | grep -E '^(PASS|FAIL|XFAIL|SKIP|Totals|QINFO)|Loc:'
+    "$HERE/licences/.build/tst_licences" >/dev/null 2>&1
+}
+
 # The CoMaps engine on CoMaps' test map. Needs a host build of the core:
 # tools/comaps/build-host.sh, which sets COMAPS_DIR and SAILMAPS_TEST_MWM.
 comaps_engine() {
@@ -151,6 +158,7 @@ group "Harbour gate (source tree)"    harbour
 group "C++ layer compiles"            compile_check
 group "Speech engines (Chum)"         speech
 group "Piper voices"                  voices
+group "Licences"                      licences
 group "Map downloader (CoMaps maps)" build "$HERE/mapdownloader" mapdownloader.pro
 group "Map downloader run"            "$HERE/mapdownloader/.build/tst_mapdownloader"
 group "CoMaps engine"                 comaps_engine
