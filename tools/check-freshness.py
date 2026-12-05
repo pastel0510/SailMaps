@@ -86,8 +86,9 @@ class Repos:
         except subprocess.CalledProcessError:
             return None
 
-    def newest_tag(self, url, like=None, prefix=None):
-        """The highest version tag of the same shape as LIKE, or starting with PREFIX."""
+    def newest_tag(self, url, like=None, prefix=None, only=None):
+        """The highest version tag of the same shape as LIKE, or starting with
+        PREFIX (and in ONLY, if given)."""
         if url not in self.tags:
             try:
                 out = git("ls-remote", "--tags", "--refs", url)
@@ -96,7 +97,8 @@ class Repos:
                 self.tags[url] = []
         if prefix is None:
             prefix = re.match(r"^\D*", like).group(0) if like else ""
-        tags = [t for t in self.tags[url] if VERSION_TAG.match(t) and t.startswith(prefix)]
+        tags = [t for t in self.tags[url] if VERSION_TAG.match(t) and t.startswith(prefix)
+                and (only is None or t in only)]
         return max(tags, key=version_key) if tags else None
 
 
@@ -199,7 +201,12 @@ def target(pin, rule, repos, current):
         m = re.search(r"[0-9a-f]{40}", text or "")
         return m.group(0) if m else None
     if kind == "prebuilt":
-        tag = repos.newest_tag(rule[1], prefix="v")
+        # The newest version published both as a prebuilt and upstream (whose
+        # source the release must offer): the prebuilt repository also has
+        # patch releases of its own that upstream never made.
+        repos.newest_tag(pin.url, like=pin.short)   # fills repos.tags
+        upstream = set(repos.tags.get(pin.url, []))
+        tag = repos.newest_tag(rule[1], prefix="v", only=upstream)
         return "refs/tags/" + tag if tag else None
     if kind == "series":
         tag = repos.newest_tag(pin.url, prefix=rule[1])

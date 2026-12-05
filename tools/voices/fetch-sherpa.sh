@@ -149,9 +149,13 @@ components | while IFS='|' read -r name spdx url ref files role where; do
         for f in $files; do
             git -C "$dir" show "FETCH_HEAD:$f" > "$OUT/LICENSES/$(licence_name "$name" "$f")"
         done
+    elif [ -n "${GITHUB_ACTIONS:-}" ]; then
+        # CI can reach every upstream: a ref that cannot be fetched is a bad
+        # pin, and the release could not offer its source (source-bundle.sh).
+        echo "fetch-sherpa: cannot fetch $name $ref from $url" >&2; exit 1
     elif [ "$name" = onnxruntime ]; then
         # Some networks block microsoft/*; the closest PyPI wheel carries the
-        # same two files. CI fetches them from the tag itself.
+        # same two files.
         v=${ref#refs/tags/v}; near=${v%.*}.0
         echo "fetch-sherpa: warning: $url unreachable; licence files from onnxruntime $near on PyPI" >&2
         mkdir -p "$WORK/ort-wheel"

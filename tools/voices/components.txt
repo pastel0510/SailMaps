@@ -15,7 +15,7 @@
 #
 # name | SPDX licence | git URL | ref | licence files in the repository | role | where the build fetches it
 sherpa-onnx | Apache-2.0 | https://github.com/k2-fsa/sherpa-onnx | refs/tags/v1.13.8 | LICENSE | speech engine (libsherpa-onnx-c-api.so) | -
-onnxruntime | MIT | https://github.com/microsoft/onnxruntime | refs/tags/v1.28.2 | LICENSE ThirdPartyNotices.txt | neural network runtime (libonnxruntime.so) | -
+onnxruntime | MIT | https://github.com/microsoft/onnxruntime | refs/tags/v1.31.0 | LICENSE ThirdPartyNotices.txt | neural network runtime (libonnxruntime.so) | -
 espeak-ng | GPL-3.0-or-later | https://github.com/csukuangfj/espeak-ng | ed530aa113046142eb5115cf2fc9157854d0ffe1 | COPYING COPYING.APACHE COPYING.BSD2 COPYING.UCD | pronunciation, in libsherpa-onnx-c-api.so; espeak-ng-data | espeak-ng-for-piper.cmake:espeak_ng
 piper-phonemize | MIT | https://github.com/csukuangfj/piper-phonemize | f3ff95afc03640bc1399e113e83361192a2fafb4 | LICENSE.md licenses/uni-algo/LICENSE.md | Piper's phoneme handling, in libsherpa-onnx-c-api.so | piper-phonemize.cmake:piper_phonemize
 openfst | Apache-2.0 | https://github.com/csukuangfj/openfst | refs/tags/v1.8.5-2026-11-21 | COPYING | in libsherpa-onnx-c-api.so | @kaldifst/cmake/openfst.cmake:openfst openfst.cmake:openfst

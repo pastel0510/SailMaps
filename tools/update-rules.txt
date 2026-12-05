@@ -9,7 +9,7 @@
 #   latest             newest release (the default)
 #   series PREFIX      newest release whose tag starts with PREFIX
 #   prebuilt URL       newest release tag of URL (where a prebuilt binary of
-#                      this component is published)
+#                      this component is published) that upstream has too
 #   sherpa CMAKE_FILE  the commit sherpa-onnx's cmake/CMAKE_FILE names, at the
 #                      sherpa-onnx release pinned (after its own update)
 #   hold               never moved automatically
@@ -19,7 +19,7 @@
 #
 # component              | rule                                               | why
 voices/sherpa-onnx       | series v1.13.                                      | 2.x phonemises Piper voices with a lexicon instead of espeak-ng (docs/06-voices.md)
-voices/onnxruntime       | prebuilt https://github.com/csukuangfj/onnxruntime-libs | the build links a prebuilt ONNX Runtime for glibc 2.17
+voices/onnxruntime       | prebuilt https://github.com/csukuangfj/onnxruntime-libs | the build links a prebuilt ONNX Runtime for glibc 2.17; only versions Microsoft released too (its source goes with each release)
 voices/espeak-ng         | sherpa espeak-ng-for-piper.cmake                   | sherpa-onnx's fork for Piper; its API follows sherpa-onnx
 voices/piper-phonemize   | sherpa piper-phonemize.cmake                       | sherpa-onnx's fork; its API follows sherpa-onnx
 voices/kaldi-decoder     | series v0.3.                                       | 0.4 and later are for sherpa-onnx 2.x
