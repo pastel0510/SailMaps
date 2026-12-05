@@ -431,7 +431,10 @@ jobs:
             cd build ;
             cp -r /workspace/harbour-sailmaps/. . ;
             mb2 -t SailfishOS-$RELEASE-${{ matrix.arch }} build --prepare ;
-            cp RPMS/*.rpm /workspace/RPMS"
+            cp RPMS/*.rpm /workspace/RPMS ;
+            if objdump -T installroot/usr/bin/harbour-sailmaps | grep -E ' (gl|vk)[A-Z]' ; then
+              echo 'the app refers to GL or Vulkan directly, so a renderer library got linked in (see comaps.pri)' ; exit 1 ;
+            fi"
 
     - name: Upload build result
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -486,10 +489,47 @@ jobs:
           echo '```'; } >> "$GITHUB_STEP_SUMMARY"
         exit "$status"
 
+  # The installed app itself, started as on a phone (the silica job runs
+  # the QML in a test harness, which never ran main() or the CoMaps core).
+  # i486, the only target the SDK can give a GL driver. Blocks the release.
+  start-app:
+    name: Start the installed app (i486)
+    needs: build
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        ref: ${{ inputs.ref }}
+
+    - name: Free disk space for the SDK image
+      run: |
+        sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup \
+          /opt/hostedtoolcache/CodeQL /usr/share/swift
+        docker image prune --all --force > /dev/null
+
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: rpms-i486
+        path: RPMS
+
+    - name: Start harbour-sailmaps
+      run: |
+        rpm=$(ls RPMS/harbour-sailmaps-[0-9]*.i486.rpm)
+        SDK_IMAGE="coderus/sailfishos-platform-sdk:$RELEASE@$SDK_DIGEST" \
+          test/silica-run/start-app.sh "$rpm" start-app
+
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      if: always()
+      with:
+        name: start-app-log
+        path: start-app
+
   publish:
     name: Publish the release
-    needs: [version, voices-source, test, build]
-    if: ${{ !cancelled() && needs.version.outputs.publish == 'true' && needs.test.result == 'success' && needs.build.result == 'success' }}
+    needs: [version, voices-source, test, build, start-app]
+    if: ${{ !cancelled() && needs.version.outputs.publish == 'true' && needs.test.result == 'success' && needs.build.result == 'success' && needs.start-app.result == 'success' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write      # create the release

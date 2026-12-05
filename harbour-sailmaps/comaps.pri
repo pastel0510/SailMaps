@@ -40,7 +40,18 @@ QMAKE_EXTRA_COMPILERS += comapscore
 # Every archive in one group: CoMaps' libraries depend on each other in
 # cycles. Only zlib and libdl from the system, both on the Harbour list
 # (ICU is inside the archives, its data file in data/).
+#
+# Except CoMaps' map renderer: drape (OpenGL ES) and the Vulkan wrapper.
+# Search and routing never use it, but a drape object that happens to carry
+# a copy of a standard-library function (std::string::_M_append) satisfied
+# the app's reference to it, and the linker then took the renderer in whole:
+# GL, Vulkan, FreeType, HarfBuzz and their static initialisers, run at every
+# start, against the phone's GPU stack. The 0.1.34 release crashed on
+# opening on a Jolla Phone with it. build.yml fails a build whose binary
+# refers to GL or Vulkan again.
+COMAPS_RENDERER = $$COMAPS_DIR/lib/libdrape.a $$COMAPS_DIR/lib/libvulkan_wrapper.a
 LIBS += -Wl,--start-group $$files($$COMAPS_DIR/lib/*.a) -Wl,--end-group
+LIBS -= $$COMAPS_RENDERER
 LIBS += -lz -ldl -lpthread
 
 # The core's data files (about 8 MB).
