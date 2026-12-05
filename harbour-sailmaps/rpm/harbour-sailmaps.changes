@@ -1,4 +1,15 @@
-* Fri Dec 04 2026 SailMaps contributors <noreply@sailmaps.invalid> 0.1.0-1
-- First version: raster map, search (Photon, Nominatim, OSM Scout Server),
-  routing (Valhalla, OSRM, OSM Scout Server), turn-by-turn navigation with a
-  live cover, bookmarks.
+* Sat Dec 05 2026 SailMaps contributors <noreply@sailmaps.invalid> 0.1.0-1
+- Preview build, not yet tested on a phone.
+- Raster map, search (Photon, Nominatim, OSM Scout Server), routing
+  (Valhalla, OSRM, OSM Scout Server), turn-by-turn navigation with a live
+  cover, bookmarks.
+- Offline maps, search and routing with the CoMaps core: download a
+  country's map in Settings.
+- Spoken prompts with Piper voices, downloaded in Settings → Voices
+  (aarch64).
+- Finnish translation.
+- Licences page under About; the source of the bundled voice components is
+  attached to this release (voices-sources-*.tar).
+- Install the RPM for your phone: aarch64 for the Jolla Phone (2026), the
+  Jolla C2 and recent Xperias; armv7hl for older phones; i486 for the
+  emulator. Settings → Untrusted software must be allowed.
