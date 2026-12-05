@@ -288,20 +288,29 @@ Item {
         anchors.fill: parent
         property real startZoom
         property real startBearing
-        property real lastAngle
+        property real lastRotation
+        property real rotationJumps
         property bool rotating: false
         onPinchStarted: {
             flight.stop(); kinetic.stop()
             startZoom = map.zoom; startBearing = map.bearing
+            lastRotation = 0; rotationJumps = 0
             rotating = false
             map.userPanned()
         }
         onPinchUpdated: {
             // Rotation only once the fingers have clearly turned: a pure
             // zoom gesture always wobbles a few degrees.
-            if (!rotating && Math.abs(pinch.rotation) > 12) rotating = true
+            // Fingers do not turn 90 degrees between two touch events: a jump
+            // like that is the touch points being swapped or re-paired in a
+            // fast gesture, which turned the map upside down. Ignore it.
+            var turn = pinch.rotation - lastRotation
+            lastRotation = pinch.rotation
+            if (Math.abs(turn) > 90) rotationJumps += turn
+            var rotation = pinch.rotation - rotationJumps
+            if (!rotating && Math.abs(rotation) > 12) rotating = true
             map.zoomAround(startZoom + Math.log(pinch.scale) / Math.LN2, pinch.center.x, pinch.center.y)
-            if (rotating) map.rotateAround(startBearing - pinch.rotation, pinch.center.x, pinch.center.y)
+            if (rotating) map.rotateAround(startBearing - rotation, pinch.center.x, pinch.center.y)
             map.panBy(pinch.center.x - pinch.previousCenter.x, pinch.center.y - pinch.previousCenter.y)
         }
 

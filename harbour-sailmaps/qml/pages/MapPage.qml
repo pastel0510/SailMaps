@@ -62,6 +62,7 @@ Page {
     function locate() {
         follow = true
         if (Backend.hasPosition) map.flyTo(Backend.lat, Backend.lon, Math.max(map.zoom, 15))
+        else gpsHint.show()
     }
 
     // --- the map ---------------------------------------------------------------
@@ -312,6 +313,31 @@ Page {
             }
         }
         MouseArea { anchors.fill: parent; onClicked: if (!Backend.routing) Backend.routeError = "" }
+    }
+
+    // Why "where am I" found nothing: shown for a while after the tap, and
+    // gone as soon as a position arrives.
+    Rectangle {
+        id: gpsHint
+        function show() { opacity = 1; gpsHintTimer.restart() }
+        opacity: 0
+        visible: opacity > 0 && Backend.gpsStatus.length > 0 && !page.navigating
+        Behavior on opacity { NumberAnimation { duration: 200 } }
+        anchors { top: parent.top; left: parent.left; right: parent.right; margins: Theme.paddingLarge }
+        height: gpsHintText.height + 2 * Theme.paddingMedium
+        radius: Theme.paddingSmall
+        color: Theme.rgba(Theme.highlightDimmerColor, 0.9)
+        Label {
+            id: gpsHintText
+            x: Theme.paddingLarge
+            width: parent.width - 2 * x
+            anchors.verticalCenter: parent.verticalCenter
+            wrapMode: Text.Wrap
+            text: Backend.gpsStatus
+            color: Theme.highlightColor
+        }
+        Timer { id: gpsHintTimer; interval: 8000; onTriggered: gpsHint.opacity = 0 }
+        MouseArea { anchors.fill: parent; onClicked: gpsHint.opacity = 0 }
     }
 
     // External requests: a geo: link or a GPX file from another app.

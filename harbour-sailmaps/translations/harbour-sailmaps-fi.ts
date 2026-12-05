@@ -62,6 +62,36 @@
 <context>
     <name>Backend</name>
     <message>
+        <location filename="../qml/api/Backend.qml" line="66" />
+        <source>No GPS position yet. Check that Location is on in Settings → Location, with GPS enabled. Outdoors, a first position can take a few minutes.</source>
+        <translation>GPS-sijaintia ei ole vielä. Tarkista, että Sijainti on päällä kohdassa Asetukset → Sijainti ja että GPS on käytössä. Ulkona ensimmäinen sijainti voi viedä muutaman minuutin.</translation>
+    </message>
+    <message>
+        <location filename="../qml/api/Backend.qml" line="59" />
+        <source>This phone offers no positioning to SailMaps. Is Location on in Settings?</source>
+        <translation>Puhelin ei tarjoa SailMapsille sijaintia. Onko Sijainti päällä Asetuksissa?</translation>
+    </message>
+    <message>
+        <location filename="../qml/api/Backend.qml" line="59" />
+        <source>SailMaps may not use your location. Allow it in Settings → Apps → SailMaps.</source>
+        <translation>SailMaps ei saa käyttää sijaintiasi. Salli se kohdassa Asetukset → Sovellukset → SailMaps.</translation>
+    </message>
+    <message>
+        <location filename="../qml/api/Backend.qml" line="59" />
+        <source>Location is off. Turn it on in Settings → Location.</source>
+        <translation>Sijainti on pois päältä. Laita se päälle kohdassa Asetukset → Sijainti.</translation>
+    </message>
+    <message>
+        <location filename="../qml/api/Backend.qml" line="59" />
+        <source>Positioning failed.</source>
+        <translation>Paikannus epäonnistui.</translation>
+    </message>
+    <message>
+        <location filename="../qml/api/Backend.qml" line="59" />
+        <source>Waiting for a GPS position… Outdoors with a view of the sky is fastest.</source>
+        <translation>Odotetaan GPS-sijaintia… Nopeimmin se löytyy ulkona taivaan alla.</translation>
+    </message>
+    <message>
         <location filename="../qml/api/Backend.qml" line="107" />
         <source>Coordinates</source>
         <translation>Koordinaatit</translation>

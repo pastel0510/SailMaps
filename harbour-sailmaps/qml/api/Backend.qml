@@ -55,6 +55,23 @@ Item {
 
     // --- position ----------------------------------------------------------
     property bool hasPosition: false
+    // Why there is no position yet, for the map page; "" once there is one.
+    readonly property string gpsStatus: hasPosition ? ""
+        : !gps.valid ? qsTr("This phone offers no positioning to SailMaps. Is Location on in Settings?")
+        : gps.sourceError === PositionSource.AccessError ? qsTr("SailMaps may not use your location. Allow it in Settings → Apps → SailMaps.")
+        : gps.sourceError === PositionSource.ClosedError ? qsTr("Location is off. Turn it on in Settings → Location.")
+        : gps.sourceError !== PositionSource.NoError ? qsTr("Positioning failed.")
+        // Location or GPS switched off in Settings is not reported as an
+        // error: positions just never come (geoclue-providers-hybris).
+        : gpsWaitedLong ? qsTr("No GPS position yet. Check that Location is on in Settings → Location, "
+                               + "with GPS enabled. Outdoors, a first position can take a few minutes.")
+        : qsTr("Waiting for a GPS position… Outdoors with a view of the sky is fastest.")
+    property bool gpsWaitedLong: false
+    Timer {
+        interval: 60000
+        running: gps.active && !backend.hasPosition
+        onTriggered: { backend.gpsWaitedLong = true; console.log("GPS: no position after 60 s") }
+    }
     property real lat: settings.lastLat
     property real lon: settings.lastLon
     property real accuracy: -1
@@ -264,6 +281,11 @@ Item {
         active: backend.ready && (Qt.application.active || backend.navigating)
         updateInterval: 1000
         preferredPositioningMethods: PositionSource.AllPositioningMethods
+        // In the terminal output (harbour-sailmaps run from the Terminal app).
+        Component.onCompleted: console.log("GPS: source", name, "valid", valid,
+                                           "methods", supportedPositioningMethods)
+        onActiveChanged: console.log("GPS: active", active)
+        onSourceErrorChanged: console.log("GPS: error", sourceError, "(0 access, 1 closed, 2 unknown, 3 none)")
         onPositionChanged: {
             var p = position
             if (!p.latitudeValid || !p.longitudeValid) return

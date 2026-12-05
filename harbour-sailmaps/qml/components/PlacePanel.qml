@@ -90,5 +90,14 @@ Rectangle {
                 onClicked: panel.detailsRequested()
             }
         }
+        // Routes start from here, so they need a position.
+        Label {
+            width: parent.width
+            visible: text.length > 0
+            text: Backend.gpsStatus
+            color: Theme.secondaryHighlightColor
+            font.pixelSize: Theme.fontSizeExtraSmall
+            wrapMode: Text.Wrap
+        }
     }
 }

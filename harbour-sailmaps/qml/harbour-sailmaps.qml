@@ -13,7 +13,9 @@ ApplicationWindow {
     id: app
     initialPage: Component { MapPage {} }
     cover: Qt.resolvedUrl("cover/CoverPage.qml")
-    allowedOrientations: defaultAllowedOrientations
+    // Never upside down: tilting the phone forward while looking around
+    // must not flip the map. The pages allow all, so this decides.
+    allowedOrientations: Orientation.Portrait | Orientation.Landscape | Orientation.LandscapeInverted
 
     // Construct the singleton at startup (settings, GPS) rather than lazily.
     Component.onCompleted: Backend.ready
