@@ -133,6 +133,17 @@ Page {
                                           : qsTr("Sailfish OS offers store apps no speech engine; prompts are shown on screen"))
                 onCheckedChanged: if (Backend.voiceAvailable && checked !== page.s.voice) Backend.setSetting("voice", checked)
             }
+            Label {
+                // Chum build only: where natural-sounding Piper voices go.
+                visible: chumBuild
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryColor
+                text: qsTr("For natural voices install piper and put a Piper voice (.onnx and .onnx.json) for your language in %1")
+                      .arg(Speech.voiceDir)
+            }
             TextSwitch {
                 text: qsTr("Keep the screen on while navigating")
                 checked: page.s.keepScreenOn

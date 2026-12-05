@@ -662,12 +662,17 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="137"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="144"/>
+        <source>For natural voices install piper and put a Piper voice (.onnx and .onnx.json) for your language in %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="148"/>
         <source>Keep the screen on while navigating</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="142"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="153"/>
         <source>Turn the map with the direction of travel</source>
         <translation type="unfinished"></translation>
     </message>

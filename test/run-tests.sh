@@ -4,7 +4,7 @@
 # Needs a desktop Qt 5 with QML, QtPositioning and LocalStorage:
 #   apt-get install -y qtbase5-dev qtdeclarative5-dev qtdeclarative5-dev-tools qml \
 #     qml-module-qtquick2 qml-module-qtquick-window2 qml-module-qtquick-localstorage \
-#     qml-module-qtpositioning dbus desktop-file-utils qttools5-dev-tools
+#     qml-module-qtpositioning dbus desktop-file-utils qttools5-dev-tools qtmultimedia5-dev
 # No Sailfish SDK: QML that imports Sailfish.Silica / Nemo.* runs against
 # test/silica-stub (see test/README.md for what that can and cannot prove).
 set -e
@@ -104,6 +104,13 @@ mapview() {
     "$QML_BIN" -platform offscreen "$HERE/qml/tst_mapview.qml" && python3 "$HERE/check_render.py" /tmp/sailmaps-mapview.png
 }
 
+speech() {
+    build "$HERE/speech" speech.pro && "$HERE/speech/.build/tst_speech" 2>&1 \
+      | grep -v -e 'PulseAudioService' -e 'Error decoding source'
+    # grep's status is not the test's: rerun quietly for the verdict.
+    "$HERE/speech/.build/tst_speech" >/dev/null 2>&1
+}
+
 compile_check() {
     build "$HERE/cpp" compile-check.pro && echo "  Harbour variant compiles (-Werror, main() included)" \
       && build "$HERE/cpp" compile-check.pro "CONFIG+=chum" && echo "  Chum variant compiles"
@@ -112,6 +119,7 @@ compile_check() {
 group "qmllint"                       lint_all
 group "Harbour gate (source tree)"    harbour
 group "C++ layer compiles"            compile_check
+group "Speech engines (Chum)"         speech
 group "Silica stub plugin"            build "$HERE/silica-stub/plugin" plugin.pro
 group "Geo / Polyline / Navigator"    "$QML_BIN" -platform offscreen "$HERE/qml/tst_geo.qml"
 group "Provider conformance"          "$QML_BIN" -platform offscreen "$HERE/qml/tst_providers.qml"

@@ -15,6 +15,8 @@ DEFINES += QT_NO_CAST_FROM_ASCII QT_NO_CAST_TO_ASCII
 # espeak-ng (src/speech.cpp). The Harbour build must be made WITHOUT it.
 chum {
     DEFINES += SAILMAPS_CHUM
+    # QSoundEffect plays Piper's WAV output.
+    QT += multimedia
 }
 
 # No `CONFIG += link_pkgconfig` here: it breaks sailfishapp.prf's linking
