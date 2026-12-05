@@ -28,7 +28,8 @@ WESTON=$(docker run -d --rm -v "$WL":/run/wl -e XDG_RUNTIME_DIR=/run/wl $WESTON_
            --socket=wayland-0 --idle-time=0)
 trap 'docker logs $WESTON >"$OUT/weston.log" 2>&1; docker stop $WESTON >/dev/null 2>&1 || true' EXIT
 for i in $(seq 100); do [ -S "$WL/wayland-0" ] && break; sleep 0.1; done
-chmod 777 "$WL/wayland-0"   # the SDK runs as uid 100000
+# The SDK runs as uid 100000; the socket belongs to the container's root.
+docker exec $WESTON chmod 777 /run/wl/wayland-0
 
 # RPMS_DIR: RPMs saved by an earlier run (<outdir>/rpms, also in CI's
 # artifact), so the target can be set up without network.
