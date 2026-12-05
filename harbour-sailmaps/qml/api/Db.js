@@ -144,7 +144,7 @@ var MAX_RECENTS = 30
 function recents() {
     var out = []
     db().readTransaction(function (tx) {
-        var r = tx.executeSql("SELECT * FROM recents ORDER BY used DESC LIMIT ?", [MAX_RECENTS])
+        var r = tx.executeSql("SELECT * FROM recents ORDER BY used DESC, id DESC LIMIT ?", [MAX_RECENTS])
         for (var i = 0; i < r.rows.length; i++) {
             var x = r.rows.item(i)
             out.push({ name: x.name, label: x.label, lat: x.lat, lon: x.lon, id: x.placeId })
@@ -160,7 +160,7 @@ function addRecent(p) {
                       [p.id || "", p.lat, p.lon])
         tx.executeSql("INSERT INTO recents(name, label, lat, lon, placeId, used) VALUES(?,?,?,?,?,?)",
                       [p.name || "", p.label || "", p.lat, p.lon, p.id || "", Date.now()])
-        tx.executeSql("DELETE FROM recents WHERE id NOT IN (SELECT id FROM recents ORDER BY used DESC LIMIT ?)",
+        tx.executeSql("DELETE FROM recents WHERE id NOT IN (SELECT id FROM recents ORDER BY used DESC, id DESC LIMIT ?)",
                       [MAX_RECENTS])
     })
 }
