@@ -62,9 +62,14 @@
 <context>
     <name>Backend</name>
     <message>
+        <location filename="../qml/api/Backend.qml" line="61" />
+        <source>Approximate position (±%1) from Wi-Fi or phone masts, which can be far off. Waiting for GPS…</source>
+        <translation>Likimääräinen sijainti (±%1) Wi-Fi-verkoista tai tukiasemista, ja se voi olla kaukana oikeasta. Odotetaan GPS:ää…</translation>
+    </message>
+    <message>
         <location filename="../qml/api/Backend.qml" line="66" />
-        <source>No GPS position yet. Check that Location is on in Settings → Location, with GPS enabled. Outdoors, a first position can take a few minutes.</source>
-        <translation>GPS-sijaintia ei ole vielä. Tarkista, että Sijainti on päällä kohdassa Asetukset → Sijainti ja että GPS on käytössä. Ulkona ensimmäinen sijainti voi viedä muutaman minuutin.</translation>
+        <source>No GPS position yet. Check that Location is on in Settings → Location, with GPS enabled; under custom settings, BeaconDB also finds you from Wi-Fi networks. Outdoors, a first GPS position can take a few minutes.</source>
+        <translation>GPS-sijaintia ei ole vielä. Tarkista, että Sijainti on päällä kohdassa Asetukset → Sijainti ja että GPS on käytössä; mukautetuissa asetuksissa BeaconDB löytää sijainnin myös Wi-Fi-verkoista. Ulkona ensimmäinen GPS-sijainti voi viedä muutaman minuutin.</translation>
     </message>
     <message>
         <location filename="../qml/api/Backend.qml" line="59" />

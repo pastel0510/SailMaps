@@ -61,8 +61,10 @@ Page {
 
     function locate() {
         follow = true
-        if (Backend.hasPosition) map.flyTo(Backend.lat, Backend.lon, Math.max(map.zoom, 15))
-        else gpsHint.show()
+        // An approximate position is shown zoomed out, so its circle fits.
+        if (Backend.hasPosition)
+            map.flyTo(Backend.lat, Backend.lon, Backend.positionCoarse ? Math.min(map.zoom, 13) : Math.max(map.zoom, 15))
+        if (!Backend.hasPosition || Backend.positionCoarse) gpsHint.show()
     }
 
     // --- the map ---------------------------------------------------------------

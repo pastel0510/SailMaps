@@ -56,7 +56,11 @@ Item {
     // --- position ----------------------------------------------------------
     property bool hasPosition: false
     // Why there is no position yet, for the map page; "" once there is one.
-    readonly property string gpsStatus: hasPosition ? ""
+    readonly property string gpsStatus: hasPosition
+        ? (positionCoarse
+           ? qsTr("Approximate position (±%1) from Wi-Fi or phone masts, which can be far off. Waiting for GPS…")
+                 .arg(accuracy > 0 ? Geo.formatDistance(accuracy, settings.units) : "?")
+           : "")
         : !gps.valid ? qsTr("This phone offers no positioning to SailMaps. Is Location on in Settings?")
         : gps.sourceError === PositionSource.AccessError ? qsTr("SailMaps may not use your location. Allow it in Settings → Apps → SailMaps.")
         : gps.sourceError === PositionSource.ClosedError ? qsTr("Location is off. Turn it on in Settings → Location.")
@@ -64,7 +68,8 @@ Item {
         // Location or GPS switched off in Settings is not reported as an
         // error: positions just never come (geoclue-providers-hybris).
         : gpsWaitedLong ? qsTr("No GPS position yet. Check that Location is on in Settings → Location, "
-                               + "with GPS enabled. Outdoors, a first position can take a few minutes.")
+                               + "with GPS enabled; under custom settings, BeaconDB also finds you from "
+                               + "Wi-Fi networks. Outdoors, a first GPS position can take a few minutes.")
         : qsTr("Waiting for a GPS position… Outdoors with a view of the sky is fastest.")
     property bool gpsWaitedLong: false
     Timer {
@@ -75,6 +80,10 @@ Item {
     property real lat: settings.lastLat
     property real lon: settings.lastLon
     property real accuracy: -1
+    // Not good enough to trust: no accuracy, or worse than 300 m (a network
+    // position from Wi-Fi or phone masts rather than GPS).
+    readonly property bool positionCoarse: hasPosition && (accuracy < 0 || accuracy > 300)
+    property real _lastGoodFix: 0
     property real speed: -1
     property real heading: NaN
     readonly property bool positionActive: gps.active
@@ -289,10 +298,22 @@ Item {
         onPositionChanged: {
             var p = position
             if (!p.latitudeValid || !p.longitudeValid) return
+            var acc = p.horizontalAccuracyValid ? p.horizontalAccuracy : -1
+            var age = p.timestamp ? (Date.now() - p.timestamp.getTime()) / 1000 : -1
+            // The system's cached last known position, from long ago, is not
+            // where the phone is now. (Only before the first fix, and with a
+            // wide margin, so a phone clock that is off cannot drop them all.)
+            if (!backend.hasPosition && age > 600) { console.log("GPS: ignored a position", Math.round(age), "s old"); return }
+            // A network position must not replace a recent good GPS one.
+            var good = acc >= 0 && acc <= 300
+            if (good) backend._lastGoodFix = Date.now()
+            else if (Date.now() - backend._lastGoodFix < 15000) return
+            if (!backend.hasPosition || good !== !backend.positionCoarse)
+                console.log("GPS: fix, accuracy", Math.round(acc), "m, age", Math.round(age), "s")
             backend.onFix({
                 lat: p.coordinate.latitude,
                 lon: p.coordinate.longitude,
-                accuracy: p.horizontalAccuracyValid ? p.horizontalAccuracy : -1,
+                accuracy: acc,
                 speed: p.speedValid ? p.speed : -1,
                 heading: p.directionValid ? p.direction : NaN
             })
