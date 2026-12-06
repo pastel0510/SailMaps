@@ -67,6 +67,8 @@ Item {
         : gps.sourceError !== PositionSource.NoError ? qsTr("Positioning failed.")
         // Location or GPS switched off in Settings is not reported as an
         // error: positions just never come (geoclue-providers-hybris).
+        : roughOnly ? qsTr("Only a very rough position is available (from the network, can be a city or more "
+                           + "away), so it is not shown. Waiting for GPS…")
         : gpsWaitedLong ? qsTr("No GPS position yet. Check that Location is on in Settings → Location, "
                                + "with GPS enabled; under custom settings, BeaconDB also finds you from "
                                + "Wi-Fi networks. Outdoors, a first GPS position can take a few minutes.")
@@ -84,6 +86,8 @@ Item {
     // position from Wi-Fi or phone masts rather than GPS).
     readonly property bool positionCoarse: hasPosition && (accuracy < 0 || accuracy > 300)
     property real _lastGoodFix: 0
+    // Only positions too rough to use have come (see onPositionChanged).
+    property bool roughOnly: false
     property real speed: -1
     property real heading: NaN
     readonly property bool positionActive: gps.active
@@ -304,6 +308,14 @@ Item {
             // where the phone is now. (Only before the first fix, and with a
             // wide margin, so a phone clock that is off cannot drop them all.)
             if (!backend.hasPosition && age > 600) { console.log("GPS: ignored a position", Math.round(age), "s old"); return }
+            // Worse than 10 km is a guess from the IP address (beaconDB's last
+            // resort when it knows no Wi-Fi or mast nearby): it can be a city
+            // or more away, so it is no position at all.
+            if (acc > 10000) {
+                if (!backend.roughOnly) console.log("GPS: ignored a position ±" + Math.round(acc / 1000) + " km")
+                backend.roughOnly = true
+                return
+            }
             // A network position must not replace a recent good GPS one.
             var good = acc >= 0 && acc <= 300
             if (good) backend._lastGoodFix = Date.now()

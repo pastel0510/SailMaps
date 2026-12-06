@@ -62,6 +62,11 @@
 <context>
     <name>Backend</name>
     <message>
+        <location filename="../qml/api/Backend.qml" line="70" />
+        <source>Only a very rough position is available (from the network, can be a city or more away), so it is not shown. Waiting for GPS…</source>
+        <translation>Saatavilla on vain hyvin karkea sijainti (verkosta, voi olla jopa toisessa kaupungissa), joten sitä ei näytetä. Odotetaan GPS:ää…</translation>
+    </message>
+    <message>
         <location filename="../qml/api/Backend.qml" line="61" />
         <source>Approximate position (±%1) from Wi-Fi or phone masts, which can be far off. Waiting for GPS…</source>
         <translation>Likimääräinen sijainti (±%1) Wi-Fi-verkoista tai tukiasemista, ja se voi olla kaukana oikeasta. Odotetaan GPS:ää…</translation>
