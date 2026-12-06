@@ -110,5 +110,12 @@ navigation session including a wrong turn and reroute, the C++ layer with
 `-Werror` in both variants, Harbour allowlists, and that every page
 instantiates. CI also builds against the SDK's Qt 5.6 toolchain, runs Jolla's
 validator, and runs the app with the real Silica in the SDK's i486 target
-(`test/silica-run/`, software GL, screenshots as an artifact). Not verified:
-touch behaviour, GPS, MapLibre rendering and battery use on a real phone.
+(`test/silica-run/`, software GL, screenshots as an artifact).
+
+On a Jolla Phone (2026), Sailfish OS 5.x, aarch64, by the owner: v0.1.41
+starts and shows the map; with v0.1.46, outdoors, the GPS position is right.
+Indoors, only network positions came (Wi-Fi, masts, or beaconDB's IP-address
+guess, which put a phone in Turku in Porvoo); 0.1.45 and 0.1.46 label or drop
+those. Not verified yet: navigation and rerouting on the road, touch
+behaviour in detail, MapLibre rendering, offline maps, voices and battery
+use on a phone.
