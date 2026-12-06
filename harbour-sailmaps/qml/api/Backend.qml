@@ -92,6 +92,39 @@ Item {
     property real heading: NaN
     readonly property bool positionActive: gps.active
 
+    // --- compass ------------------------------------------------------------------
+    // Where the top of the phone points, degrees from north, smoothed; NaN
+    // without a compass. The map page turns it for landscape. Made at run
+    // time so that a system without QtSensors' QML plugin (the desktop
+    // tests) still loads Backend.
+    property real compassAzimuth: NaN
+    property var _compass: null
+    property real _cx: 0
+    property real _cy: 0
+    function _startCompass() {
+        try {
+            _compass = Qt.createQmlObject("import QtSensors 5.0; Compass { dataRate: 10 }", backend, "Compass")
+        } catch (e) {
+            console.log("Compass: not available")
+            return
+        }
+        _compass.active = Qt.binding(function () { return Qt.application.active && backend.hasPosition })
+        _compass.readingChanged.connect(function () {
+            var r = _compass.reading
+            if (!r) return
+            // Low-pass filter on the unit vector, so 359 -> 1 does not swing.
+            var a = r.azimuth * Math.PI / 180
+            var k = isNaN(compassAzimuth) ? 1 : 0.25
+            _cx += k * (Math.cos(a) - _cx)
+            _cy += k * (Math.sin(a) - _cy)
+            var deg = Math.atan2(_cy, _cx) * 180 / Math.PI
+            deg = (deg + 360) % 360
+            // Small changes are not worth a repaint.
+            if (isNaN(compassAzimuth) || Math.abs(((deg - compassAzimuth + 540) % 360) - 180) > 2)
+                compassAzimuth = deg
+        })
+    }
+
     // --- routing -----------------------------------------------------------
     property var destination: null        // place the route goes to
     property var route: null              // normalised route (Providers.md)
@@ -362,6 +395,7 @@ Item {
         // looked up for this language.
         if (typeof Speech !== "undefined" && Speech !== null) Speech.language = locale
         if (voiceDownloads) voiceDownloads.language = locale
+        _startCompass()
         ready = true
     }
 }

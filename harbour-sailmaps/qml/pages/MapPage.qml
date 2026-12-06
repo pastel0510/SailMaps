@@ -141,9 +141,15 @@ Page {
             lat: Backend.snapshot && Backend.snapshot.snapped ? Backend.snapshot.snapped.lat : Backend.lat
             lon: Backend.snapshot && Backend.snapshot.snapped ? Backend.snapshot.snapped.lon : Backend.lon
             accuracy: Backend.accuracy
-            heading: Backend.speed > 0.8 ? Backend.heading : NaN
+            // The arrow while moving (as CoMaps: the GPS direction of travel);
+            // standing, a beam where the phone points (the compass, turned
+            // for landscape: the screen's top is then a side of the phone).
+            heading: Backend.speed > 0.8 && !isNaN(Backend.heading) ? Backend.heading : NaN
+            beam: isNaN(Backend.compassAzimuth) ? NaN
+                  : (Backend.compassAzimuth + (page.orientation === Orientation.Landscape ? 90
+                                               : page.orientation === Orientation.LandscapeInverted ? 270 : 0)) % 360
             color: Theme.highlightColor
-            size: Theme.iconSizeSmall * 0.75
+            size: Theme.iconSizeSmall * 0.85
         }
     }
 
