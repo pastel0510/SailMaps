@@ -2,7 +2,7 @@
 
 Three workflows in `.github/workflows`:
 
-- **`build.yml`** runs on every push, pull request and tag. It:
+- **`build.yml`** runs on every push, pull request and `v*` tag (other tags, such as the render test's pre-release, build nothing). It:
   - runs the lint gate (`lint.yml`, below);
   - runs the off-device suite;
   - runs the app with the real Silica in the SDK and screenshots it;

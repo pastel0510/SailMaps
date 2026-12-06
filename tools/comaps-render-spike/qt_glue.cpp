@@ -5,6 +5,14 @@
 // created on first use, on its own thread, sharing with a root context made
 // here. Its offscreen surface must come from the GUI thread, so that is made
 // in glue_ctx(). Kept out of drape's <GL/gl.h> world, like egl_glue.c.
+// The Mali driver's TLS rule: libhybris's Android libraries use the first
+// slots after TPIDR_EL0, where the executable's own TLS block starts, so it
+// begins with 4 KiB of zeros (as in harbour-sailmaps/src/comaps/comapscore.cpp).
+asm(".section .tdata.0sailmaps_guard,\"awT\",%progbits\n"
+    ".balign 16\n"
+    "sailmaps_tls_guard: .zero 4096\n"
+    ".previous");
+
 #include <QtGui/QOffscreenSurface>
 #include <QtGui/QOpenGLContext>
 #include <QtGui/QSurfaceFormat>

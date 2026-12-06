@@ -41,7 +41,10 @@ sb2 -t \$T strip render-test
 "
 OUT="$WORK/render-test"
 # The Mali driver's TLS rule (see harbour-sailmaps/src/comaps/comapscore.cpp).
-readelf -x .tdata "$OUT/render-test" 2>/dev/null | awk '/^ *0x/ { print "first TLS bytes:", $2 $3 $4 $5; exit }'
+NZ=$(readelf -x .tdata "$OUT/render-test" 2>/dev/null | awk '/^ *0x/' | head -256 | awk '{ for (i = 2; i <= 5; i++) if ($i != "00000000") n++ } END { print n + 0 }')
+LINES=$(readelf -x .tdata "$OUT/render-test" 2>/dev/null | awk '/^ *0x/' | head -256 | wc -l)
+[ "$LINES" = 256 ] && [ "$NZ" = 0 ] || { echo "the first 4 KiB of TLS are not zero ($LINES lines, $NZ non-zero words)"; exit 1; }
+echo "first 4 KiB of TLS: zero"
 # The data the renderer reads: classificator and style tables, the default
 # light and dark styles, fonts, and the symbols for 2x and 3x screens.
 D="$WORK/src/data"
