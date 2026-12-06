@@ -11,7 +11,7 @@
 #include "platform/platform.hpp"
 #include "geometry/mercator.hpp"
 #include "base/logging.hpp"
-#include <QtCore/QCoreApplication>
+#include <QtGui/QGuiApplication>
 #include <QtCore/QTimer>
 #include <QtGui/QImage>
 #include <atomic>
@@ -72,7 +72,9 @@ private:
 
 int main(int argc, char ** argv) {
   // argv: mwm dir, lat, lon, zoom, out.png, style
-  QCoreApplication app(argc, argv);
+  // A GUI application: qt_glue.cpp needs a platform plugin (and egl_glue.c
+  // does not mind one).
+  QGuiApplication app(argc, argv);
   CHECK(argc >= 6, ("usage: spike LAT LON ZOOM OUT.png STYLE(int)"));
   double lat = atof(argv[1]), lon = atof(argv[2]); int zoom = atoi(argv[3]); g_out = argv[4];
   GetStyleReader().SetCurrentStyle(static_cast<MapStyle>(atoi(argv[5])));
