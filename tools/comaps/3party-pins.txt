@@ -17,7 +17,7 @@
 3party/icu/icu              | https://github.com/unicode-org/icu.git         | release-79.1
 3party/jansson/jansson      | https://github.com/akheron/jansson.git         | v2.15.1
 3party/pugixml/pugixml      | https://github.com/zeux/pugixml.git            | v1.16
-3party/utfcpp               | https://github.com/nemtrif/utfcpp.git          | v5.0.0
+3party/utfcpp               | https://github.com/nemtrif/utfcpp.git          | v5.0.1
 3party/Vulkan-Headers       | https://github.com/KhronosGroup/Vulkan-Headers.git | v1.4.370
 3party/fast_double_parser   | https://github.com/lemire/fast_double_parser.git | v0.8.1
 3party/freetype/freetype    | https://github.com/freetype/freetype.git       | VER-2-15-0
